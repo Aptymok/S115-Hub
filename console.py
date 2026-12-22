@@ -1,0 +1,86 @@
+"""One loopback console, with a server-issued CSRF nonce. Not a hosted multi-user app."""
+import html
+import json
+import secrets
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+from hub import Hub, KINDS, FIELDS, OPTIONAL, PLATFORMS, TOPICS, METHODS
+
+LABELS = {"prospect":"Prospectos","proposal":"Propuestas","calendar":"Calendario","recording":"Grabaciones y derechos","signal":"Observaciones","projection":"Proyecciones musicales","task":"Pendientes"}
+FIELD_LABELS = {
+ "name":"Nombre comercial","sector":"Sector","source":"URL HTTPS de la fuente","reason":"Por qué necesita S115",
+ "prospect_id":"ID del prospecto","offer":"Oferta y alcance","price":"Precio entero","currency":"Moneda","next_step":"Siguiente paso",
+ "platform":"Plataforma","scheduled_for":"Fecha prevista (ISO 8601 con zona)","material":"Material / texto","objective":"Objetivo",
+ "title":"Título","sha256":"SHA-256 declarado","studio_object_ref":"Referencia del audio en SFI Studio","agreement_ref":"Referencia a convenio de grabación","master_claim":"Titularidad declarada",
+ "training_consent_ref":"Referencia a consentimiento de entrenamiento (opcional, no verificado)","voice_consent_ref":"Referencia a consentimiento de voz sintética (opcional, no verificado)",
+ "topic":"Tema de la muestra","period_start":"Inicio de ventana (ISO 8601 con zona)","period_end":"Fin de ventana (ISO 8601 con zona)",
+ "count":"Numerador","denominator":"Total de la muestra (0 si desconocido)","collection_basis":"Base declarada del uso","sample_method":"Cómo se recogió la muestra",
+ "recording_id":"ID de grabación","intent":"Intención artística","method":"Método SFI solicitado","hypothesis":"Hipótesis antes de producir","falsifier":"Qué resultado la refutaría","context_ref":"Contexto SFI (referencia)","due":"Fecha límite (ISO 8601 con zona)"
+}
+OPTIONS = {"platform":PLATFORMS,"topic":TOPICS,"currency":("MXN","USD","EUR"),"method":METHODS,"master_claim":("unresolved","s115_claimed","artist_claimed","licensed"),"collection_basis":("unknown","public_authorized","account_authorized")}
+E = lambda v: html.escape(str(v),quote=True)
+STYLE = """
+:root{color-scheme:dark;--bg:#111211;--panel:#191b18;--line:#363832;--ink:#f0efe7;--muted:#b2b2a5;--copper:#e39b63}
+*{box-sizing:border-box}body{font:15px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink);margin:0}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:22px 5vw}
+.brand{font-size:28px;font-weight:850;letter-spacing:-1.5px}.brand em{font-style:normal;color:var(--copper)}.tag{font:12px monospace;color:var(--muted)}
+main{max-width:1250px;margin:auto;padding:38px 5vw}h1{font-size:clamp(35px,5vw,60px);line-height:1;letter-spacing:-3px;margin:0 0 14px}h2{font-size:22px;letter-spacing:-.5px}p{color:var(--muted)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 32px}a{color:var(--copper);text-decoration:none}nav a{padding:8px 12px;border:1px solid var(--line);border-radius:4px;color:var(--ink)}nav a:hover,nav a.active{border-color:var(--copper);color:var(--copper)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.stat{background:var(--panel);border:1px solid var(--line);padding:15px}.stat strong{display:block;font-size:28px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:28px}.panel,article{border:1px solid var(--line);background:var(--panel);padding:20px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}input,select,textarea{width:100%;background:#10110f;color:var(--ink);border:1px solid var(--line);padding:11px;border-radius:3px;font:inherit}button{margin-top:20px;padding:12px 18px;background:var(--copper);color:#17120e;border:0;border-radius:3px;font-weight:750;cursor:pointer}
+dl{display:grid;grid-template-columns: minmax(100px,35%) 1fr;gap:5px 12px;margin:12px 0}dt{color:var(--muted);font-size:12px}dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}small{color:var(--muted);overflow-wrap:anywhere}.notice{border-left:3px solid var(--copper);padding:10px 16px;color:var(--ink);background:var(--panel)}.search{display:flex;gap:8px}.search button{margin:0}footer{padding:20px 5vw;border-top:1px solid var(--line);color:var(--muted);font-size:12px}@media(max-width:760px){.grid{grid-template-columns:1fr}dl{display:block}dd{margin-bottom:9px}}
+"""
+def page(h,kind,query,nonce,error=""):
+    info=h.overview()
+    links="".join(f'<a class="{"active" if k==kind else ""}" href="/?kind={k}">{E(LABELS[k])}</a>' for k in KINDS)
+    stats="".join(f'<a class="stat" href="/?kind={k}"><small>{E(LABELS[k])}</small><strong>{n}</strong></a>' for k,n in info["counts"].items())
+    fields=[]
+    for k in FIELDS[kind]:
+        required="" if k in OPTIONAL.get(kind,set()) else "required"
+        if k in OPTIONS:
+            opts="".join(f'<option value="{E(v)}">{E(v)}</option>' for v in OPTIONS[k])
+            control=f'<select name="{k}" id="{k}" {required}>{opts}</select>'
+        elif k in ("reason","offer","next_step","material","objective","intent","hypothesis","falsifier","sample_method"):
+            control=f'<textarea name="{k}" id="{k}" rows="3" maxlength="2000" {required}></textarea>'
+        else:
+            typ="number" if k in ("count","denominator","price") else "text"
+            control=f'<input type="{typ}" name="{k}" id="{k}" maxlength="2000" {required}>'
+        fields.append(f'<label for="{k}">{E(FIELD_LABELS[k])}</label>{control}')
+    records=[]
+    for r in h.list(kind,query):
+        vals="".join(f'<dt>{E(FIELD_LABELS.get(k,k))}</dt><dd>{E(v or "—")}</dd>' for k,v in r["data"].items())
+        records.append(f'<article><small>Borrador · {E(r["created_at"])} · {E(r["id"])}</small><dl>{vals}</dl></article>')
+    empty="".join(records) or "<p>No hay registros en esta sección. Agrega el primero con una fuente o referencia verificable.</p>"
+    return f'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S115 · Signal Hub</title><style>{STYLE}</style><header><div class="brand">S115<em>.</em> SIGNAL HUB</div><div class="tag">OPERADOR LOCAL / SFI</div></header><main><h1>Tu estudio, en observación.</h1><p>Operación de {E(info["account"])} · Registro local. No envía mensajes, no publica y no entrena modelos.</p><div class="stats">{stats}</div><p>Investigación: {info["institutional_candidates"]} candidatos agregados revisados; todavía no enviados a SFI.</p><nav>{links}</nav><h2>{E(LABELS[kind])}</h2>{f'<p class="notice">{E(error)}</p>' if error else ""}<div class="grid"><section class="panel"><h2>Nuevo registro</h2><form method="post" action="/add"><input type="hidden" name="kind" value="{kind}"><input type="hidden" name="csrf" value="{nonce}">{''.join(fields)}<button>Guardar borrador</button></form></section><section><form class="search" method="get" action="/"><input type="hidden" name="kind" value="{kind}"><input aria-label="Buscar registros" name="q" placeholder="Buscar en esta cuenta" value="{E(query)}"><button>Buscar</button></form><h2>Registros guardados</h2>{empty}</section></div></main><footer>Signal Hub · Desarrollo local. La identidad OAuth, los conectores remotos y las decisiones de derechos aún no están activados.</footer></html>'''
+
+def serve():
+    h=Hub(); nonce=secrets.token_urlsafe(32); bound="127.0.0.1:8766"
+    class H(BaseHTTPRequestHandler):
+        def send_html(self,kind,query="",error="",status=200):
+            body=page(h,kind,query,nonce,error).encode()
+            self.send_response(status); self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+            self.send_header("Cache-Control","no-store"); self.send_header("X-Content-Type-Options","nosniff")
+            self.end_headers(); self.wfile.write(body)
+        def do_GET(self):
+            if self.headers.get("Host")!=bound or urlsplit(self.path).path!="/": self.send_error(404); return
+            params=parse_qs(urlsplit(self.path).query)
+            kind=params.get("kind",["prospect"])[0]
+            if kind not in KINDS: self.send_error(400); return
+            self.send_html(kind,params.get("q",[""])[0][:500])
+        def do_POST(self):
+            if self.headers.get("Host")!=bound or self.headers.get("Origin")!="http://"+bound or self.path!="/add":
+                self.send_error(403); return
+            try: length=int(self.headers.get("Content-Length","0"))
+            except ValueError: self.send_error(400); return
+            if not 0 < length <= 24000: self.send_error(413); return
+            data={k:v[0] for k,v in parse_qs(self.rfile.read(length).decode(),keep_blank_values=True).items()}
+            if not secrets.compare_digest(data.pop("csrf",""),nonce): self.send_error(403); return
+            kind=data.pop("kind","")
+            if kind not in KINDS: self.send_error(400); return
+            try: h.add(kind,data)
+            except ValueError as exc: self.send_html(kind,error=str(exc),status=400); return
+            self.send_response(303); self.send_header("Location","/?kind="+kind); self.end_headers()
+    print("S115 local: http://"+bound,flush=True)
+    ThreadingHTTPServer(("127.0.0.1",8766),H).serve_forever()

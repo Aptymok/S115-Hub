@@ -1,0 +1,22 @@
+# SFI es el motor; S115 es la aplicación de operación musical
+
+Observación de repositorios realizada el 21 de diciembre de 2026 (hora de México). No se modificó SFI.
+
+| Capacidad | Dueño / referencia | Estado y ruta |
+|---|---|---|
+| Radar público de prospectos | [SFI prospect radar](https://github.com/Aptymok/system-friction/blob/main/src/app/api/root/agentic/prospect-radar/route.ts) y `src/agents/services/noKeyProspectRadar.ts` | Ruta ROOT GET/POST, RSS noticias Bing/Google, audit y migración requeridos. Adaptar sectores musicales y una operación delegada mínima; no entregar ROOT a S115. |
+| MCP de audio | [Studio MCP](https://github.com/Aptymok/system-friction/blob/main/src/integrations/mcp/studioMcpServer.ts) | `https://www.systemfriction.org/api/mcp/studio`: studio_context/list/inspect/features/content/analyze/ingest_analyze/produce. Los derechos y la canonización no son transferidos por producir. Scopes studio:read/content/run y OAuth del titular. |
+| FAD | [SFI evaluador acústico](https://github.com/Aptymok/system-friction/blob/main/src/studio/audio/fadStructuralEvaluator.ts) | Contraste estructural acústico, DERIVED, no afinidad cultural, no FAD global ni calibración empírica. NO sustituye escucha humana ni Fréchet Audio Distance. |
+| MIHM y WorldSpect en redes | [Pipeline de borradores](https://github.com/Aptymok/system-friction/blob/main/src/world/observatory/social/socialDraftPipeline.ts), `worldSpectDraftReview.ts` | Borradores y revisión contextual; lectura no equivale a reacción observada. Exponer mediante autorización acotada, sin duplicar métodos. |
+| Calendario | [API existente](https://github.com/Aptymok/system-friction/blob/main/src/app/api/social/calendar/route.ts) | Sugerencia y edición; no demuestra publicación efectiva, verificar persistencia y controles de cuenta antes de delegar. |
+| Resonancia | [API existente](https://github.com/Aptymok/system-friction/blob/main/src/app/api/social/resonance/route.ts) | Registro declarado ligado a propietario/nodo; **no** sustituye corpus institucional compartido. Reutilizar writer epistémico y diseñar proyección institucional explícita (sin raw_payload/PII). |
+| Contexto público mundo | [MCP público](https://github.com/Aptymok/system-friction/blob/main/src/integrations/mcp/publicMcpServer.ts) | `https://www.systemfriction.org/api/mcp/public`. App S115 incluye adaptador para world/methods/contract, sin autenticación ni datos de artista. No respuesta viva confirmada. |
+| Gateway SFI y LLM externos | MCP ROOT y gateway autenticado | Operaciones existentes getSfiManifest, proposeSfiEvidenceCandidate, getSfiExecutionContract, submitSfiExternalCognitivePeerResponse, operateSfiWorld, etc. Autenticación vigente requerida; consulta durante esta sesión rechazó por reautenticación. El adaptador no otorga autoridad. |
+| Audiovisual | [SFI_Studio](https://github.com/Aptymok/SFI_Studio) | Repo privado. Cola, pasaporte, guardián de presupuesto, proyección predeclarada, rutas GPU local/Modal/Kaggle. No confundir con generador de audio; consumir cuando sea útil para clips. |
+| Social channels | Metricool: marca System Friction Institute | Lectura de configuración exitosa: Facebook, Instagram, YouTube vinculados; TikTok no observado. Alta de marca/canal S115 y permisos deben ser específicos. No se publicó ni programó nada. |
+
+## Fuentes plataformas y reglas
+- TikTok Research API: https://developers.tiktok.com/products/research-api — acceso de investigación sujeto a elegibilidad/no comercial; **no** asumir que SFI México o S115 califican; no trasladar datos de investigación restringidos a perfilamiento comercial.
+- TikTok Content Posting: https://developers.tiktok.com/docs/en/content-sharing-guidelines — auditoría, consentimiento, límites, requisitos de uso; no construir publicador interno evadiendo condiciones. Preferir flujo aprobado mediante gestor de redes o plataforma.
+- YouTube Data: https://developers.google.com/youtube/data/reference/rest/v3/videos/list y https://developers.google.com/youtube/terms/developer-policies/ — métricas públicas permitidas con API key; distinguir acceso público de permiso de almacenar/reutilizar; revisar vigencia, política, cuotas y condiciones.
+- Derechos de fonogramas: https://www.diputados.gob.mx/LeyesBiblio/pdf_mov/Ley_Federal_del_Derecho_de_Autor.pdf — productor de fonograma y derechos conexos; acuerdo por obra, intérprete, máster y composición. No transferencia automática. Licencia de entrenamiento separada y verificable.

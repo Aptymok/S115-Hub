@@ -1,2 +1,38 @@
-# S115-Hub
-S115 Signal Studio — agentic music operations, prospect radar, rights-aware audio production and institutional research through SFI.
+# S115 · Signal Hub
+**Operación musical independiente, inteligencia de SFI.**
+
+Un solo registro de oportunidades, propuestas comerciales, grabaciones y derechos, hipótesis musicales, observaciones culturales, calendario y pendientes.
+
+## Qué está ejercido
+- Consola de desarrollo local y búsqueda de registros de una cuenta.
+- SQLite persistente; deduplicación; referencias a prospectos y grabaciones validadas por cuenta.
+- MCP stdio con el SDK oficial: inicialización, catálogo y llamada de escritura/lectura verificados.
+- Ingreso privado de datos agregados; revisión humana separada y proyección intercuentas con campos limitados. No se sincroniza con SFI automáticamente.
+- Revisión de derechos como declaraciones y referencias, no como evidencia de titularidad. Exportación para entrenamiento bloqueada.
+- Adaptador de lectura del MCP público existente de SFI; no envía datos privados. Efectividad remota pendiente de verificación.
+- No hay campañas, pagos, publicaciones, envíos, descargas de redes, modelos entrenados, servicio multiusuario ni OAuth remoto activados.
+
+## Arranque (Python 3.12)
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements.txt
+python hub.py console
+```
+Abrir http://127.0.0.1:8766. Solo máquina local, operador de confianza. 
+```bash
+python -m unittest discover -s tests -v
+python hub.py overview
+python hub.py mcp
+```
+
+El cliente MCP que inicie procesos locales debe usar el directorio de este repositorio, el intérprete del entorno y argumentos `hub.py mcp`. Configurar `S115_ACCOUNT` (identidad local declarada) y `S115_DB` (ruta absoluta a SQLite) por entorno. **No confundir con autenticación:** cualquier persona con acceso al sistema operativo/archivo puede leerlo. No abrir el puerto a internet ni usar SQLite local como multiusuario productivo.
+
+Para compartir una observación agregada dentro de esta instancia, el operador revisa fuente, licencias, privacidad, finalidad y riesgo de reidentificación antes de ejecutar:
+```bash
+python hub.py review-signal --signal-id ID --confirm-reviewed-privacy-and-source-rights
+```
+La revisión proyecta exclusivamente campos de taxonomía, ventana, conteos y proporción de la muestra. Rechaza base de uso desconocida, muestra menor a 30 o celdas menores a 5; estos umbrales son cautela inicial, no garantía de anonimato. No hay transporte a SFI ni dataset para entrenamiento.
+
+No almacenar en GitHub archivos de artistas, credenciales, contratos reales ni claves. Las referencias de derechos deben apuntar a un almacén privado autorizado. Ver [plan de operación](ROADMAP.md) y [integraciones verificadas en código](INTEGRATIONS.md).
