@@ -4,9 +4,10 @@
 Un solo registro de oportunidades, propuestas comerciales, grabaciones y derechos, hipótesis musicales, observaciones culturales, calendario y pendientes.
 
 ## Qué está ejercido
-- Consola de desarrollo local y búsqueda de registros de una cuenta.
+- Consola local con sesiones autenticadas, roles y búsqueda por cuenta; no hay contraseña predeterminada.
+- Custodia local de originales WAV PCM (hasta 150 MiB) y documentos PDF (hasta 10 MiB), con SHA-256 comprobado, descargas privadas e historial de permisos por finalidad.
 - SQLite persistente; deduplicación; referencias a prospectos y grabaciones validadas por cuenta.
-- MCP stdio con el SDK oficial: inicialización, catálogo y llamada de escritura/lectura verificados.
+- MCP stdio con SDK oficial: 16 herramientas, sesión de agente local separada y revocable; no acepta identidad por variable de cuenta.
 - Ingreso privado de datos agregados; revisión humana separada y proyección intercuentas con campos limitados. No se sincroniza con SFI automáticamente.
 - Revisión de derechos como declaraciones y referencias, no como evidencia de titularidad. Exportación para entrenamiento bloqueada.
 - Adaptador de lectura del MCP público existente de SFI; no envía datos privados. Efectividad remota pendiente de verificación.
@@ -18,16 +19,20 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
 python -m pip install -r requirements.txt
+python hub.py provision-account --account local-operator --role producer
 python hub.py console
 ```
-Abrir http://127.0.0.1:8766. Solo máquina local, operador de confianza. 
+Abrir http://127.0.0.1:8766. La contraseña local debe tener al menos 15 caracteres; no se muestra al introducirla. La cuenta `local-operator` recupera la operación O01 previamente declarada. Solo máquina local, operador de confianza. 
 ```bash
 python -m unittest discover -s tests -v
 python hub.py overview
+python hub.py agent-session --account local-operator --session-file data/agent.session
+# PowerShell: $env:S115_AGENT_SESSION_FILE = "$PWD/data/agent.session"
+# Linux/macOS: export S115_AGENT_SESSION_FILE="$PWD/data/agent.session"
 python hub.py mcp
 ```
 
-El cliente MCP que inicie procesos locales debe usar el directorio de este repositorio, el intérprete del entorno y argumentos `hub.py mcp`. Configurar `S115_ACCOUNT` (identidad local declarada) y `S115_DB` (ruta absoluta a SQLite) por entorno. **No confundir con autenticación:** cualquier persona con acceso al sistema operativo/archivo puede leerlo. No abrir el puerto a internet ni usar SQLite local como multiusuario productivo.
+El cliente MCP que inicie procesos locales debe usar el directorio de este repositorio, el intérprete del entorno y argumentos `hub.py mcp`. Configurar `S115_DB` (ruta absoluta a SQLite) y `S115_AGENT_SESSION_FILE` (archivo secreto creado por el operador). Una variable de cuenta no concede acceso a MCP. **El sistema operativo es el administrador local:** quien posee acceso a archivos/SQLite puede leerlos; las sesiones separan el acceso de aplicación, no aíslan al administrador del dispositivo. No abrir el puerto a internet ni usar SQLite local como multiusuario productivo.
 
 Para compartir una observación agregada dentro de esta instancia, el operador revisa fuente, licencias, privacidad, finalidad y riesgo de reidentificación antes de ejecutar:
 ```bash

@@ -18,12 +18,12 @@ FIELDS = {
     "prospect": ("name", "sector", "source", "reason", "signal_type", "observed_date", "published_date", "deadline_date", "budget_declared", "ai_policy", "rights_constraint", "next_step", "origin_ref"),
     "proposal": ("prospect_id", "offer", "price", "currency", "next_step", "price_basis"),
     "calendar": ("platform", "scheduled_for", "material", "objective"),
-    "recording": ("title", "sha256", "studio_object_ref", "agreement_ref", "master_claim", "training_consent_ref", "voice_consent_ref", "intake_sha256"),
+    "recording": ("title", "sha256", "studio_object_ref", "agreement_ref", "master_claim", "training_consent_ref", "voice_consent_ref", "intake_sha256", "original_file_ref"),
     "signal": ("platform", "topic", "source", "period_start", "period_end", "count", "denominator", "collection_basis", "sample_method"),
     "projection": ("recording_id", "intent", "method", "hypothesis", "falsifier", "context_ref"),
     "task": ("title", "next_step", "due"),
 }
-OPTIONAL = {"proposal": {"price_basis"}, "prospect": {"signal_type","observed_date","published_date","deadline_date","budget_declared","ai_policy","rights_constraint","next_step","origin_ref"}, "recording": {"studio_object_ref", "agreement_ref", "training_consent_ref", "voice_consent_ref", "intake_sha256"}, "projection": {"context_ref"}}
+OPTIONAL = {"proposal": {"price_basis"}, "prospect": {"signal_type","observed_date","published_date","deadline_date","budget_declared","ai_policy","rights_constraint","next_step","origin_ref"}, "recording": {"studio_object_ref", "agreement_ref", "training_consent_ref", "voice_consent_ref", "intake_sha256", "original_file_ref"}, "projection": {"context_ref"}}
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -143,6 +143,7 @@ class Hub:
             if not re.fullmatch(r"[0-9a-fA-F]{64}",p["sha256"]): raise ValueError("SHA-256 inválido.")
             p["sha256"] = p["sha256"].lower()
             if p["intake_sha256"] and not re.fullmatch(r"[0-9a-f]{64}",p["intake_sha256"]): raise ValueError("Huella de ficha inválida.")
+            if p["original_file_ref"] and not re.fullmatch(r"[0-9a-f-]{36}",p["original_file_ref"]): raise ValueError("Referencia de original inválida.")
             if p["master_claim"] not in ("unresolved","s115_claimed","artist_claimed","licensed"):
                 raise ValueError("Titularidad declarada inválida.")
         if kind == "signal":
@@ -218,13 +219,31 @@ class Hub:
 
 def main():
     ap=argparse.ArgumentParser(description="S115 local hub")
-    ap.add_argument("command",choices=["console","mcp","overview","review-signal","import-intake","import-radar","import-sfi-radar","radar"])
+    ap.add_argument("command",choices=["console","mcp","overview","review-signal","import-intake","import-radar","import-sfi-radar","radar","provision-account","agent-session","suspend-account"])
     ap.add_argument("--signal-id")
     ap.add_argument("--intake-file")
     ap.add_argument("--radar-file")
+    ap.add_argument("--account")
+    ap.add_argument("--role",choices=["producer","artist","researcher","operator"])
+    ap.add_argument("--session-file")
     ap.add_argument("--confirm-reviewed-privacy-and-source-rights",action="store_true")
     opt=ap.parse_args()
-    if opt.command=="console":
+    if opt.command in ("provision-account","agent-session","suspend-account"):
+        from identity import Identity
+        from getpass import getpass
+        if not opt.account:ap.error("--account requerido")
+        auth=Identity()
+        if opt.command=="suspend-account":
+            auth.suspend(opt.account);print("Cuenta local suspendida; sesiones revocadas.")
+        else:
+            if opt.command=="provision-account" and not opt.role:ap.error("--role requerido")
+            if opt.command=="agent-session" and not opt.session_file:ap.error("--session-file requerido")
+            password=getpass("Contraseña local (no se muestra): ")
+            if opt.command=="provision-account":
+                if password!=getpass("Repítela: "):ap.error("Las contraseñas no coinciden.")
+                auth.provision(opt.account,opt.role,password);print("Cuenta local creada.")
+            else:print(auth.write_agent_session(opt.account,password,opt.session_file))
+    elif opt.command=="console":
         from console import serve
         serve()
     elif opt.command=="mcp":

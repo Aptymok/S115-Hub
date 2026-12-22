@@ -47,3 +47,8 @@ Una voz acústica autorizada y una necesidad comercial concreta. Elegir audienci
 - 12 referencias reales registradas y 3 propuestas privadas preliminares: 4 solicitudes remuneradas publicadas, 6 canales potenciales y 2 restricciones. La disponibilidad de los anuncios y compatibilidad de material se deben revalidar antes de considerar una propuesta lista para enviar.
 - Reproducido: importación sin duplicados, aislamiento lógico de cuenta, estado por antigüedad/fecha límite, retención de historial, restricción de catálogo generativo, unidad de cotización, consulta local MCP y consola HTTP. Informe SFI de prueba exclusivamente sintético.
 - Falta ROOT vivo / permiso acotado, demo auditiva autorizada y envío humano autorizado; no se afirmó cliente confirmado, autonomía remota ni ingreso efectivo. O01 parcialmente ejercida, no cerrar ejecución SFI sin retorno.
+
+## Estado O02 · 21-dic-2026
+- Implementado local: sesión autenticada y revocable, roles S115 por cuenta, almacenamiento y descarga privada WAV/PDF, integridad SHA-256, historial por finalidad, revisión de producción declarada y revocación; MCP local con sesión de agente limitada, las acciones externas permanecen bloqueadas.
+- Ejercido con dos cuentas y datos sintéticos: aislamiento de originales, derechos y registros; intento negativo de acceso intercuenta; retiro de declaración y bloqueo; prueba SDK de suplantación por variable de cuenta y suspensión.
+- Pendiente: OAuth y almacenamiento remoto de S115, política RLS ejercida y verificada, primer original real y revisión documental real. No se modificó SFI/Supabase ni se provisionó una cuenta real. Véase [O02](O02-PRIVATE-STUDIO.md).
