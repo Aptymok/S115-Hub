@@ -15,15 +15,15 @@ PLATFORMS = ("instagram", "tiktok", "youtube", "facebook", "linkedin", "spotify"
 TOPICS = ("acoustic", "electronic", "independent_music", "short_video", "soundtrack", "live_music", "music_production", "other")
 METHODS = ("FAD", "MIHM", "The Felt World", "WSV", "WorldSpect")
 FIELDS = {
-    "prospect": ("name", "sector", "source", "reason"),
-    "proposal": ("prospect_id", "offer", "price", "currency", "next_step"),
+    "prospect": ("name", "sector", "source", "reason", "signal_type", "observed_date", "published_date", "deadline_date", "budget_declared", "ai_policy", "rights_constraint", "next_step", "origin_ref"),
+    "proposal": ("prospect_id", "offer", "price", "currency", "next_step", "price_basis"),
     "calendar": ("platform", "scheduled_for", "material", "objective"),
     "recording": ("title", "sha256", "studio_object_ref", "agreement_ref", "master_claim", "training_consent_ref", "voice_consent_ref", "intake_sha256"),
     "signal": ("platform", "topic", "source", "period_start", "period_end", "count", "denominator", "collection_basis", "sample_method"),
     "projection": ("recording_id", "intent", "method", "hypothesis", "falsifier", "context_ref"),
     "task": ("title", "next_step", "due"),
 }
-OPTIONAL = {"recording": {"studio_object_ref", "agreement_ref", "training_consent_ref", "voice_consent_ref", "intake_sha256"}, "projection": {"context_ref"}}
+OPTIONAL = {"proposal": {"price_basis"}, "prospect": {"signal_type","observed_date","published_date","deadline_date","budget_declared","ai_policy","rights_constraint","next_step","origin_ref"}, "recording": {"studio_object_ref", "agreement_ref", "training_consent_ref", "voice_consent_ref", "intake_sha256"}, "projection": {"context_ref"}}
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -111,15 +111,32 @@ class Hub:
         p = {}
         for key in FIELDS[kind]:
             v = data.get(key)
-            if key in OPTIONAL.get(kind, set()) and not v: p[key] = ""; continue
+            if key in OPTIONAL.get(kind, set()) and not v:
+                if kind not in ("prospect","proposal"): p[key] = ""
+                continue
             if key in ("count","denominator","price"): p[key] = integer(v)
             else: p[key] = require_text(v,key)
         if "source" in p: source_url(p["source"])
         if "platform" in p and p["platform"] not in PLATFORMS: raise ValueError("Plataforma no admitida.")
+        if kind == "prospect":
+            from datetime import date
+            if p.get("signal_type") and p["signal_type"] not in ("paid_request","partner_channel","catalog_channel","restricted","sfi_candidate"):
+                raise ValueError("Clase de señal inválida.")
+            if p.get("ai_policy") and p["ai_policy"] not in ("explicit_ai_context","human_only","review_required","unknown"):
+                raise ValueError("Política IA inválida.")
+            for field in ("observed_date","published_date","deadline_date"):
+                if p.get(field):
+                    try: p[field] = date.fromisoformat(p[field]).isoformat()
+                    except ValueError: raise ValueError(f"Fecha inválida: {field}")
+            if p.get("signal_type") and not p.get("observed_date"):
+                raise ValueError("Fecha de observación requerida.")
         if kind == "proposal":
-            self.get(p["prospect_id"], "prospect")
+            target=self.get(p["prospect_id"], "prospect")["data"]
+            if target.get("signal_type")=="restricted" or target.get("ai_policy")=="human_only":
+                raise ValueError("Canal restringido: verificar y documentar catálogo humano compatible antes de proponer.")
             if p["currency"] not in ("MXN","USD","EUR"): raise ValueError("Divisa no admitida.")
             if p["price"] <= 0: raise ValueError("Precio debe ser positivo (unidades enteras).")
+            if p.get("price_basis") and p["price_basis"] not in ("fixed","hourly"): raise ValueError("Unidad de cotización inválida.")
         if kind == "calendar": p["scheduled_for"] = timestamp(p["scheduled_for"])
         if kind == "task": p["due"] = timestamp(p["due"])
         if kind == "recording":
@@ -201,9 +218,10 @@ class Hub:
 
 def main():
     ap=argparse.ArgumentParser(description="S115 local hub")
-    ap.add_argument("command",choices=["console","mcp","overview","review-signal","import-intake"])
+    ap.add_argument("command",choices=["console","mcp","overview","review-signal","import-intake","import-radar","import-sfi-radar","radar"])
     ap.add_argument("--signal-id")
     ap.add_argument("--intake-file")
+    ap.add_argument("--radar-file")
     ap.add_argument("--confirm-reviewed-privacy-and-source-rights",action="store_true")
     opt=ap.parse_args()
     if opt.command=="console":
@@ -213,6 +231,15 @@ def main():
         from mcp_server import server
         server.run(transport="stdio")
     elif opt.command=="overview": print(json.dumps(Hub().overview(),ensure_ascii=False,indent=2))
+    elif opt.command in ("import-radar","import-sfi-radar","radar"):
+        from radar import import_batch, import_sfi_report, shortlist, load_json
+        h=Hub()
+        if opt.command=="radar": result=shortlist(h)
+        else:
+            if not opt.radar_file: ap.error("--radar-file requerido")
+            payload=load_json(opt.radar_file)
+            result=import_batch(h,payload) if opt.command=="import-radar" else import_sfi_report(h,payload)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
     elif opt.command=="import-intake":
         if not opt.intake_file: ap.error("--intake-file requerido")
         print(json.dumps(Hub().import_intake(opt.intake_file),ensure_ascii=False,indent=2))

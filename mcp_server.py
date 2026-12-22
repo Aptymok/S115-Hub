@@ -20,8 +20,8 @@ def s115_register_prospect(name: str, sector: str, source: str, reason: str) -> 
     return Hub().add("prospect",locals())
 
 @server.tool()
-def s115_draft_proposal(prospect_id: str, offer: str, price: int, currency: str, next_step: str) -> dict:
-    """Create a private unsent proposal, price in whole currency units."""
+def s115_draft_proposal(prospect_id: str, offer: str, price: int, currency: str, next_step: str, price_basis: str = "") -> dict:
+    """Create a private unsent proposal, price in whole currency units; optional fixed or hourly basis."""
     return Hub().add("proposal",locals())
 
 @server.tool()
@@ -64,3 +64,21 @@ def s115_read_sfi_context(kind: str = "world") -> dict:
     """Call only the existing public SFI MCP (world, methods, or contract); transmits no private information."""
     from sfi_bridge import read_public_context
     return read_public_context(kind)
+
+@server.tool()
+def s115_radar(limit: int = 30) -> list[dict]:
+    """Rank local saved leads, label source age and restrictions. Not a live search or verified buyer intent."""
+    from radar import shortlist
+    return shortlist(Hub(),limit=limit)
+
+@server.tool()
+def s115_import_sfi_radar(report: dict) -> dict:
+    """Import a user-authorized export of the existing SFI ROOT Radar; no ROOT credentials, execution or external contact."""
+    from radar import import_sfi_report
+    return import_sfi_report(Hub(),report)
+
+@server.tool()
+def s115_import_sourced_radar(manifest: dict) -> dict:
+    """Import a bounded evidence manifest of public research already exercised by an authorized search client; all entries are drafts."""
+    from radar import import_batch
+    return import_batch(Hub(),manifest)

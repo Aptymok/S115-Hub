@@ -5,11 +5,12 @@ import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from hub import Hub, KINDS, FIELDS, OPTIONAL, PLATFORMS, TOPICS, METHODS
+from radar import shortlist
 
 LABELS = {"prospect":"Prospectos","proposal":"Propuestas","calendar":"Calendario","recording":"Grabaciones y derechos","signal":"Observaciones","projection":"Proyecciones musicales","task":"Pendientes"}
 FIELD_LABELS = {
- "name":"Nombre comercial","sector":"Sector","source":"URL HTTPS de la fuente","reason":"Por qué necesita S115",
- "prospect_id":"ID del prospecto","offer":"Oferta y alcance","price":"Precio entero","currency":"Moneda","next_step":"Siguiente paso",
+ "name":"Nombre comercial","sector":"Sector","source":"URL HTTPS de la fuente","reason":"Qué se observó en la fuente (no inferir necesidad)", "signal_type":"Tipo de oportunidad", "observed_date":"Fecha de observación (AAAA-MM-DD)", "published_date":"Fecha publicada (AAAA-MM-DD)", "deadline_date":"Fecha límite (AAAA-MM-DD)", "budget_declared":"Presupuesto anunciado (no es ingreso)", "ai_policy":"Condición de IA", "rights_constraint":"Condiciones de derechos y uso", "origin_ref":"Procedencia / ejecución de investigación",
+ "prospect_id":"ID del prospecto","offer":"Oferta y alcance","price":"Importe propuesto (entero)","price_basis":"Unidad de cotización","currency":"Moneda","next_step":"Siguiente paso",
  "platform":"Plataforma","scheduled_for":"Fecha prevista (ISO 8601 con zona)","material":"Material / texto","objective":"Objetivo",
  "title":"Título","sha256":"SHA-256 declarado","studio_object_ref":"Referencia del audio en SFI Studio","agreement_ref":"Referencia a convenio de grabación","master_claim":"Titularidad declarada",
  "training_consent_ref":"Referencia a consentimiento de entrenamiento (opcional, no verificado)","voice_consent_ref":"Referencia a consentimiento de voz sintética (opcional, no verificado)","intake_sha256":"Huella de ficha original (opcional)",
@@ -17,8 +18,14 @@ FIELD_LABELS = {
  "count":"Numerador","denominator":"Total de la muestra (0 si desconocido)","collection_basis":"Base declarada del uso","sample_method":"Cómo se recogió la muestra",
  "recording_id":"ID de grabación","intent":"Intención artística","method":"Método SFI solicitado","hypothesis":"Hipótesis antes de producir","falsifier":"Qué resultado la refutaría","context_ref":"Contexto SFI (referencia)","due":"Fecha límite (ISO 8601 con zona)"
 }
-OPTIONS = {"platform":PLATFORMS,"topic":TOPICS,"currency":("MXN","USD","EUR"),"method":METHODS,"master_claim":("unresolved","s115_claimed","artist_claimed","licensed"),"collection_basis":("unknown","public_authorized","account_authorized")}
+OPTIONS = {"price_basis":("fixed","hourly"),"signal_type":("paid_request","partner_channel","catalog_channel","restricted","sfi_candidate"),"ai_policy":("explicit_ai_context","human_only","review_required","unknown"),"platform":PLATFORMS,"topic":TOPICS,"currency":("MXN","USD","EUR"),"method":METHODS,"master_claim":("unresolved","s115_claimed","artist_claimed","licensed"),"collection_basis":("unknown","public_authorized","account_authorized")}
 E = lambda v: html.escape(str(v),quote=True)
+RADAR_LABELS={"SOLICITUD_PUBLICADA":"Solicitud remunerada publicada · comprobar vigencia","REVALIDAR":"Volver a verificar la fuente","CANAL_POTENCIAL":"Canal comercial · sin encargo confirmado","CANDIDATO_SIN_VALIDAR":"Candidato pendiente de contrastar","RESTRINGIDA":"No presentar música generada por IA","VENCIDA":"Fecha publicada vencida"}
+VALUE_LABELS={"paid_request":"Solicitud remunerada","partner_channel":"Posible colaboración","catalog_channel":"Recepción de catálogo","restricted":"Restringido","sfi_candidate":"Candidato SFI provisional","explicit_ai_context":"La fuente menciona IA; confirmar permiso","human_only":"Restricción de generación IA","review_required":"Revisar términos y permiso","unknown":"Desconocida","fixed":"Importe fijo","hourly":"Importe por hora"}
+def visible_value(k,v):
+    if k=="source" and v:
+        return f'<a href="{E(v)}" target="_blank" rel="noopener noreferrer">Abrir fuente original</a>'
+    return E(VALUE_LABELS.get(v,v) if isinstance(v,str) and v else (v if v!="" else "—"))
 STYLE = """
 :root{color-scheme:dark;--bg:#111211;--panel:#191b18;--line:#363832;--ink:#f0efe7;--muted:#b2b2a5;--copper:#e39b63}
 *{box-sizing:border-box}body{font:15px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink);margin:0}
@@ -39,7 +46,7 @@ def page(h,kind,query,nonce,error=""):
     for k in FIELDS[kind]:
         required="" if k in OPTIONAL.get(kind,set()) else "required"
         if k in OPTIONS:
-            opts="".join(f'<option value="{E(v)}">{E(v)}</option>' for v in OPTIONS[k])
+            opts=('<option value="">Sin definir</option>' if not required else '')+"".join(f'<option value="{E(v)}">{E(VALUE_LABELS.get(v,v))}</option>' for v in OPTIONS[k])
             control=f'<select name="{k}" id="{k}" {required}>{opts}</select>'
         elif k in ("reason","offer","next_step","material","objective","intent","hypothesis","falsifier","sample_method"):
             control=f'<textarea name="{k}" id="{k}" rows="3" maxlength="2000" {required}></textarea>'
@@ -48,9 +55,11 @@ def page(h,kind,query,nonce,error=""):
             control=f'<input type="{typ}" name="{k}" id="{k}" maxlength="2000" {required}>'
         fields.append(f'<label for="{k}">{E(FIELD_LABELS[k])}</label>{control}')
     records=[]
-    for r in h.list(kind,query):
-        vals="".join(f'<dt>{E(FIELD_LABELS.get(k,k))}</dt><dd>{E(v if v != "" else "—")}</dd>' for k,v in r["data"].items())
-        records.append(f'<article><small>Borrador · {E(r["created_at"])} · {E(r["id"])}</small><dl>{vals}</dl></article>')
+    entries=shortlist(h) if kind=="prospect" else h.list(kind,query)
+    if kind=="prospect" and query: entries=[r for r in entries if query.casefold() in json.dumps(r["data"],ensure_ascii=False).casefold()]
+    for r in entries:
+        vals="".join(f'<dt>{E(FIELD_LABELS.get(k,k))}</dt><dd>{visible_value(k,v)}</dd>' for k,v in r["data"].items())
+        records.append(f'<article><small>{E(RADAR_LABELS.get(r.get("qualification"),"Borrador"))} · {E(r["created_at"])} · {E(r["id"])}</small><dl>{vals}</dl></article>')
     empty="".join(records) or "<p>No hay registros en esta sección. Agrega el primero con una fuente o referencia verificable.</p>"
     return f'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S115 · Signal Hub</title><style>{STYLE}</style><header><div class="brand">S115<em>.</em> SIGNAL HUB</div><div class="tag">OPERADOR LOCAL / SFI</div></header><main><h1>Tu estudio, en observación.</h1><p>Operación de {E(info["account"])} · Registro local. No envía mensajes, no publica y no entrena modelos.</p><div class="stats">{stats}</div><p>Investigación: {info["institutional_candidates"]} candidatos agregados revisados; todavía no enviados a SFI.</p><nav>{links}</nav><h2>{E(LABELS[kind])}</h2>{f'<p class="notice">{E(error)}</p>' if error else ""}<div class="grid"><section class="panel"><h2>Nuevo registro</h2><form method="post" action="/add"><input type="hidden" name="kind" value="{kind}"><input type="hidden" name="csrf" value="{nonce}">{''.join(fields)}<button>Guardar borrador</button></form></section><section><form class="search" method="get" action="/"><input type="hidden" name="kind" value="{kind}"><input aria-label="Buscar registros" name="q" placeholder="Buscar en esta cuenta" value="{E(query)}"><button>Buscar</button></form><h2>Registros guardados</h2>{empty}</section></div></main><footer>Signal Hub · Desarrollo local. La identidad OAuth, los conectores remotos y las decisiones de derechos aún no están activados.</footer></html>'''
 

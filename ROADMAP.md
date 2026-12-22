@@ -41,3 +41,9 @@ Definir universo observable, periodo, fuente, algoritmo de muestreo, tópico y u
 
 ## Piloto prioritario
 Una voz acústica autorizada y una necesidad comercial concreta. Elegir audiencia/canal con muestra permitida, declarar hipótesis de arreglo acústico vs híbrido, conservar el original, crear dos versiones de presupuesto controlado y escucha ciega. Definir medidas antes (p. ej. preferencia entre versiones, retención comparable y solicitudes de información, no un índice inventado). Revisar condiciones de publicación y consentimiento, observar resultados y decidir siguiente producción. Separar propiedad del máster, composición y permisos de síntesis/entrenamiento. 
+
+## Estado O01 · 21 diciembre 2026
+- Observado: código de radar ROOT, búsqueda web de fuentes originales de contratación y páginas comerciales, lotes importados localmente.
+- 12 referencias reales registradas y 3 propuestas privadas preliminares: 4 solicitudes remuneradas publicadas, 6 canales potenciales y 2 restricciones. La disponibilidad de los anuncios y compatibilidad de material se deben revalidar antes de considerar una propuesta lista para enviar.
+- Reproducido: importación sin duplicados, aislamiento lógico de cuenta, estado por antigüedad/fecha límite, retención de historial, restricción de catálogo generativo, unidad de cotización, consulta local MCP y consola HTTP. Informe SFI de prueba exclusivamente sintético.
+- Falta ROOT vivo / permiso acotado, demo auditiva autorizada y envío humano autorizado; no se afirmó cliente confirmado, autonomía remota ni ingreso efectivo. O01 parcialmente ejercida, no cerrar ejecución SFI sin retorno.

@@ -43,3 +43,22 @@ Abrir localmente [la ficha original](intake/S115_Ficha_Grabacion_Prototipo.html)
 python hub.py import-intake --intake-file /ruta/privada/S115_ficha_grabacion.json
 ```
 La huella de la ficha permite contrastarla con el original; los detalles de intérprete, composición, licencia y condiciones permanecen en el documento privado. La importación no transforma declaraciones en autorizaciones ni concede titularidad. El puente SFI público intentado en esta sesión devolvió HTTPError: sin estado del mundo verificado.
+
+## O01 — radar comercial, primera carga
+La consola reutiliza la categoría de prospectos. El radar ordena solicitudes remuneradas publicadas, canales potenciales, candidatos pendientes y restricciones; cada candidato conserva procedencia, fecha, condición de IA, presupuesto si está declarado y siguiente acción. Una solicitud con observación de más de tres días se marca para revalidación; una fecha límite pasada se distingue. No se calcula probabilidad de venta.
+
+Importación reproducible (sin comunicaciones ni coste):
+```bash
+python hub.py import-radar --radar-file research/O01-2026-12-21.json
+python hub.py radar
+python hub.py console
+```
+Manifiesto visto el 21 de diciembre de 2026: 12 señales (4 solicitudes de trabajo remunerado, 6 canales comerciales, 2 restricciones IA), 3 borradores condicionados a validación. Los importes son las cifras anunciadas o propuestas preliminares, no ventas. Upwork expresa sus costes en USD ([fuente oficial](https://support.upwork.com/hc/en-us/articles/211068028-How-to-pay-in-your-local-currency)). No redistribuir material del cliente ni enviar contactos fuera de canales autorizados.
+
+El radar autónomo existente de SFI sigue siendo el motor de investigación: [ruta ROOT](https://github.com/Aptymok/system-friction/blob/main/src/app/api/root/agentic/prospect-radar/route.ts). Para incorporar un informe obtenido legítimamente por un operador ROOT, guardar el resultado autorizado y:
+```bash
+python hub.py import-sfi-radar --radar-file /ruta/privada/report.json
+```
+La compatibilidad fue ejercida con un informe sintético conforme a la estructura observada en código, no con una ejecución viva de ROOT. No se envían credenciales ROOT al hub, ni se incorporan los correos/borradores del informe. Solo candidatos con fuentes que coinciden exactamente con el informe, manteniendo su clase provisional y referencia de ejecución. La conexión ROOT solicitó reautenticación, por lo que la consulta en vivo aún no está cerrada. El primer lote es investigación web externa ejercida en ChatGPT, **no** un resultado de SFI.
+
+MCP local agrega `s115_radar`, `s115_import_sourced_radar` y `s115_import_sfi_radar`. No confundir importación con búsqueda web en el servidor; no se instaló un segundo motor ni se habilitó ejecución remota. El archivo JSON es un manifiesto reproducible; la base local no se sincroniza con GitHub.

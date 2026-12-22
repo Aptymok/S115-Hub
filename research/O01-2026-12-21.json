@@ -1,0 +1,219 @@
+{
+  "schema": "s115-radar-intake-v1",
+  "prospects": [
+    {
+      "key": "acoustic",
+      "data": {
+        "name": "Acoustic Indie Pop / Indie Folk — sencillo independiente",
+        "sector": "producción vocal acústica",
+        "source": "https://www.upwork.com/freelance-jobs/apply/Acoustic-Indie-Pop-Indie-Folk-Mixing-Vocal-Production-Engineer-Needed_~022134186762981773818/",
+        "reason": "Solicita mezcla, masterización y variación vocal de un sencillo con 5–6 pistas instrumentales y voz principal. Anuncio mostraba menos de cinco propuestas en la consulta.",
+        "signal_type": "paid_request",
+        "observed_date": "2026-12-21",
+        "ai_policy": "explicit_ai_context",
+        "rights_constraint": "El instrumental del cliente declara origen IA; verificar licencia comercial. No enviar voces o copiar estilos de terceros. Acordar tratamiento vocal y derechos.",
+        "next_step": "Revisar vigencia en Upwork, preparar ejemplos propios de voz femenina con permiso y confirmar alcance del presupuesto; usar solo el canal de la plataforma.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT.",
+        "published_date": "2026-12-19",
+        "budget_declared": "USD 50 fijo"
+      }
+    },
+    {
+      "key": "doco",
+      "data": {
+        "name": "Sound track for mini doco video",
+        "sector": "postproducción documental",
+        "source": "https://www.upwork.com/freelance-jobs/apply/Sound-track-for-mini-doco-video_~022134771411211124478/",
+        "reason": "Solicita tratamiento de audio de archivo, entrevistas, foley y cama musical para documental de unos seis minutos; puede utilizar música de catálogo.",
+        "signal_type": "paid_request",
+        "observed_date": "2026-12-21",
+        "ai_policy": "review_required",
+        "rights_constraint": "Usar únicamente material del cliente autorizado y música/foley propios o licenciados; aclarar uso IA antes de recibir archivo.",
+        "next_step": "Confirmar disponibilidad del encargo y del corte bloqueado, autorización de los materiales y plazo. Presentar demo autorizada de audio audiovisual.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT.",
+        "published_date": "2026-12-20",
+        "deadline_date": "2027-01-01",
+        "budget_declared": "USD 220 fijo"
+      }
+    },
+    {
+      "key": "song",
+      "data": {
+        "name": "Music Producer for Song Creation",
+        "sector": "producción musical",
+        "source": "https://www.upwork.com/freelance-jobs/apply/Music-Producer-for-Song-Creation_~022133974604695792776/",
+        "reason": "Solicita colaborar en la creación de una canción desde cero, desarrollo del sonido y entrega pulida; trabajo remoto por horas.",
+        "signal_type": "paid_request",
+        "observed_date": "2026-12-21",
+        "ai_policy": "unknown",
+        "rights_constraint": "No asumir permiso de herramientas generativas ni derecho sobre composición/voz.",
+        "next_step": "Solicitar brief, género, materiales de referencia y objetivo. Proponer etapa inicial limitada con revisión, derechos definidos y aprobación de IA.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT.",
+        "budget_declared": "USD 18–32/h, publicado"
+      }
+    },
+    {
+      "key": "album",
+      "data": {
+        "name": "Sound Engineer / Audio Production — álbum de piano y voz",
+        "sector": "mezcla y masterización",
+        "source": "https://www.upwork.com/freelance-jobs/apply/Sound-Engineer-Audio-Production-for-Upcoming-Album_~022133910981616869945/",
+        "reason": "Solicita mezcla y masterización de aproximadamente ocho a diez canciones con piano y voz, y declara apertura a negociar precio y participación.",
+        "signal_type": "paid_request",
+        "observed_date": "2026-12-21",
+        "ai_policy": "unknown",
+        "rights_constraint": "No aceptar un álbum completo sin delimitar alcance, revisiones y permiso de tratamiento de las grabaciones.",
+        "next_step": "Ofrecer revisión de una canción y cotizar el conjunto solo después de revisar stems, tiempo y revisiones. Confirmar vigencia.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT.",
+        "published_date": "2026-12-18",
+        "budget_declared": "USD 350 fijo, negociable según anuncio"
+      }
+    },
+    {
+      "key": "playground",
+      "data": {
+        "name": "The Music Playground",
+        "sector": "sincronización y música a medida / Nueva York",
+        "source": "https://themusicplayground.com/contact/",
+        "reason": "El sitio institucional publica un canal de recepción de artistas y requiere enlaces de streaming para consideración. No se observó demanda de una obra concreta.",
+        "signal_type": "catalog_channel",
+        "observed_date": "2026-12-21",
+        "ai_policy": "review_required",
+        "rights_constraint": "No representar derechos ni licencias no acreditados; verificar política IA y términos de catálogo.",
+        "next_step": "Preparar catálogo de obras propias con derechos claros, enlaces de escucha y divulgación de IA; consultar su política antes de enviar.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT."
+      }
+    },
+    {
+      "key": "wild",
+      "data": {
+        "name": "Wild/Factory",
+        "sector": "producción audiovisual / Nueva York y México",
+        "source": "https://thewildfactory.com/",
+        "reason": "La productora declara trabajo para marcas y postproducción, incluido sonido interno, además de oficinas en Nueva York y México. Es posible explorar colaboración de capacidad adicional, no una vacante.",
+        "signal_type": "partner_channel",
+        "observed_date": "2026-12-21",
+        "ai_policy": "unknown",
+        "rights_constraint": "Verificar política del cliente y derechos de obras audiovisuales; no utilizar su portafolio en demos.",
+        "next_step": "Preparar propuesta B2B de arreglos, música original y apoyo puntual para entregas con derechos claros; usar canal general oficial.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT."
+      }
+    },
+    {
+      "key": "blend",
+      "data": {
+        "name": "Blend Pictures",
+        "sector": "productora de comerciales / Nueva York",
+        "source": "https://blendpictures.com/",
+        "reason": "Sitio de agencia de producción comercial que invita a conversar sobre colaboración de producción o proyectos creativos. No se observó contratación musical publicada.",
+        "signal_type": "partner_channel",
+        "observed_date": "2026-12-21",
+        "ai_policy": "unknown",
+        "rights_constraint": "No suponer necesidad actual ni presupuesto; no usar nombres de clientes como aval.",
+        "next_step": "Proponer apoyo en música original y entregas de stems para un proyecto piloto; verificar quién recibe propuestas de proveedores.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT."
+      }
+    },
+    {
+      "key": "van",
+      "data": {
+        "name": "Van Der Gomes",
+        "sector": "video de marca / Manhattan",
+        "source": "https://www.vandergomes.com/",
+        "reason": "Describe servicios para marcas y agencias, desde concepción hasta distribución; publica contacto de la productora. No anuncia necesidad de compositor.",
+        "signal_type": "partner_channel",
+        "observed_date": "2026-12-21",
+        "ai_policy": "unknown",
+        "rights_constraint": "Acordar exclusividad, alcance de distribución, créditos y uso IA por obra.",
+        "next_step": "Proponer breve conversación de colaboración para banda sonora original de branded content y adaptar propuesta tras recibir brief.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT."
+      }
+    },
+    {
+      "key": "bs",
+      "data": {
+        "name": "BS Media",
+        "sector": "productora audiovisual / México",
+        "source": "https://www.bsmedia.com.mx/",
+        "reason": "El sitio muestra producción de videos musicales, comerciales y contenido de marcas, además de servicio white label.",
+        "signal_type": "partner_channel",
+        "observed_date": "2026-12-21",
+        "ai_policy": "unknown",
+        "rights_constraint": "Confirmar autorización para materiales de artistas, confidencialidad y derechos antes de producción.",
+        "next_step": "Plantear apoyo white-label de musicalización de voces y postproducción sonora; no afirmar que externalizan actualmente.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT."
+      }
+    },
+    {
+      "key": "audidea",
+      "data": {
+        "name": "Audidea Branding",
+        "sector": "identidad sonora / México",
+        "source": "https://www.audideabranding.com/",
+        "reason": "La agencia declara creación de música original, licenciamiento y postproducción; candidato de colaboración especializada, también potencial competidor.",
+        "signal_type": "partner_channel",
+        "observed_date": "2026-12-21",
+        "ai_policy": "unknown",
+        "rights_constraint": "No inferir contratación abierta; revisar acuerdos y derechos con agencia y cliente final.",
+        "next_step": "Explorar requerimientos de capacidad adicional o producción acústica; compartir solamente un caso propio autorizado.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT."
+      }
+    },
+    {
+      "key": "tsm",
+      "data": {
+        "name": "Triple Scoop Music",
+        "sector": "biblioteca de sincronización",
+        "source": "https://help.triplescoopmusic.com/hc/en-us/articles/217886723-How-to-submit-music-to-TSM",
+        "reason": "Recibe solicitudes de artistas pero excluye expresamente canciones o pistas generadas por IA.",
+        "signal_type": "restricted",
+        "observed_date": "2026-12-21",
+        "ai_policy": "human_only",
+        "rights_constraint": "Rechazo explícito de música generada por IA; no intentar evadirlo.",
+        "next_step": "No presentar catálogo generado por IA. Solo reconsiderar obras humanas que cumplan términos documentados y derechos.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT."
+      }
+    },
+    {
+      "key": "syncdept",
+      "data": {
+        "name": "SyncDept",
+        "sector": "biblioteca de sincronización",
+        "source": "https://syncdept.com/submit-music",
+        "reason": "El formulario de catálogo exige certificar ausencia de elementos creativos generados por IA; distingue herramientas convencionales de apoyo a mezcla/masterización.",
+        "signal_type": "restricted",
+        "observed_date": "2026-12-21",
+        "ai_policy": "human_only",
+        "rights_constraint": "Requiere control de derechos y declaración de IA; no falsear certificación.",
+        "next_step": "No enviar obras con elementos generativos. Solo evaluar catálogo humano con control de máster y editorial y certificación verdadera.",
+        "origin_ref": "O01 búsqueda web pública, revisión 2026-12-21 (hora México). No ejecutado por SFI ROOT."
+      }
+    }
+  ],
+  "proposals": [
+    {
+      "prospect_key": "acoustic",
+      "price": 50,
+      "currency": "USD",
+      "offer": "Borrador EN: I can explore a voice-first mix for this single, focusing on verse/chorus contrast, natural intimacy, harmonies and controlled ambience. I would first review the licensed instrumental stems and a short authorized vocal excerpt. For the posted $50, confirm the precise scope (one song, mix/master, up to one revision; new harmony recording or extensive editing separately agreed). I can provide relevant authorized examples before committing. No voice cloning or training.",
+      "next_step": "Revisar vigencia, calcular esfuerzo y validar ejemplos femeninos pertinentes; no enviar hasta aprobación y confirmar alcance.",
+      "price_basis": "fixed"
+    },
+    {
+      "prospect_key": "doco",
+      "price": 220,
+      "currency": "USD",
+      "offer": "Borrador EN: I would approach your six-minute documentary in three layers: restore intelligibility of interviews and archive, build restrained foley where the cut requires it, and integrate a licensed or original understated music bed with intentional transitions. Deliver a stereo mix plus dialogue/music/effects stems if agreed, with one revision. I would need to review the locked picture, asset rights and delivery specification before confirming the January 1 target. The listed USD 220 is the proposed ceiling subject to that review.",
+      "next_step": "Revalidar anuncio y plazo; confirmar derechos y capacidad real de entregar el corte. Compartir caso audiovisual autorizado como referencia previa a envío.",
+      "price_basis": "fixed"
+    },
+    {
+      "prospect_key": "song",
+      "price": 25,
+      "currency": "USD",
+      "offer": "Borrador EN (USD 25 per hour, not a fixed total): I suggest a small paid discovery and arrangement phase, starting with your artistic brief and an authorized source vocal or melody if available. We can agree on a sound palette, compare two arrangement ideas, and select one before producing a polished version. I would clarify composition splits, master ownership, revisions and any AI-assisted workflow before production. Initial hours capped by mutual agreement; no speculative full production.",
+      "next_step": "Verificar anuncio, propuesta por hora y límite de horas; revisar ejemplos autorizados y compatibilidad con plataforma antes de enviar.",
+      "price_basis": "hourly"
+    }
+  ]
+}
