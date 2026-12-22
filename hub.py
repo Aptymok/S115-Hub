@@ -18,12 +18,12 @@ FIELDS = {
     "prospect": ("name", "sector", "source", "reason"),
     "proposal": ("prospect_id", "offer", "price", "currency", "next_step"),
     "calendar": ("platform", "scheduled_for", "material", "objective"),
-    "recording": ("title", "sha256", "studio_object_ref", "agreement_ref", "master_claim", "training_consent_ref", "voice_consent_ref"),
+    "recording": ("title", "sha256", "studio_object_ref", "agreement_ref", "master_claim", "training_consent_ref", "voice_consent_ref", "intake_sha256"),
     "signal": ("platform", "topic", "source", "period_start", "period_end", "count", "denominator", "collection_basis", "sample_method"),
     "projection": ("recording_id", "intent", "method", "hypothesis", "falsifier", "context_ref"),
     "task": ("title", "next_step", "due"),
 }
-OPTIONAL = {"recording": {"studio_object_ref", "agreement_ref", "training_consent_ref", "voice_consent_ref"}, "projection": {"context_ref"}}
+OPTIONAL = {"recording": {"studio_object_ref", "agreement_ref", "training_consent_ref", "voice_consent_ref", "intake_sha256"}, "projection": {"context_ref"}}
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -125,6 +125,7 @@ class Hub:
         if kind == "recording":
             if not re.fullmatch(r"[0-9a-fA-F]{64}",p["sha256"]): raise ValueError("SHA-256 inválido.")
             p["sha256"] = p["sha256"].lower()
+            if p["intake_sha256"] and not re.fullmatch(r"[0-9a-f]{64}",p["intake_sha256"]): raise ValueError("Huella de ficha inválida.")
             if p["master_claim"] not in ("unresolved","s115_claimed","artist_claimed","licensed"):
                 raise ValueError("Titularidad declarada inválida.")
         if kind == "signal":
@@ -144,6 +145,26 @@ class Hub:
             c.execute("INSERT OR IGNORE INTO records VALUES (?,?,?,?,?,?)", (rid,self.account,kind,now(),body,fp))
             row = c.execute("SELECT * FROM records WHERE account=? AND kind=? AND fingerprint=?",(self.account,kind,fp)).fetchone()
         return self.render(row)
+
+    def import_intake(self, path):
+        """Import the existing offline intake, preserving its source-document hash."""
+        with open(path,"rb") as file:
+            raw=file.read(256001)
+        if len(raw)>256000: raise ValueError("Ficha demasiado grande.")
+        obj=json.loads(raw)
+        if not isinstance(obj,dict) or obj.get("schema") != "s115-recording-intake-draft-1":
+            raise ValueError("Formato de ficha no admitido.")
+        declared, recording = obj.get("declared"),obj.get("recording")
+        if not isinstance(declared,dict) or not isinstance(recording,dict):
+            raise ValueError("La ficha requiere grabación identificada.")
+        # A selection or checkbox on this draft is not an executed legal grant.
+        return self.add("recording", {
+            "title":declared.get("title"),"sha256":recording.get("sha256"),
+            "master_claim":"unresolved", "agreement_ref":declared.get("agreement",""),
+            "training_consent_ref":declared.get("aiAgreement","") if declared.get("training") is True else "",
+            "voice_consent_ref":declared.get("aiAgreement","") if declared.get("voiceclone") is True else "",
+            "intake_sha256":hashlib.sha256(raw).hexdigest()
+        })
 
     def training_check(self, recording_id):
         r = self.get(recording_id, "recording")["data"]
@@ -180,8 +201,9 @@ class Hub:
 
 def main():
     ap=argparse.ArgumentParser(description="S115 local hub")
-    ap.add_argument("command",choices=["console","mcp","overview","review-signal"])
+    ap.add_argument("command",choices=["console","mcp","overview","review-signal","import-intake"])
     ap.add_argument("--signal-id")
+    ap.add_argument("--intake-file")
     ap.add_argument("--confirm-reviewed-privacy-and-source-rights",action="store_true")
     opt=ap.parse_args()
     if opt.command=="console":
@@ -191,6 +213,9 @@ def main():
         from mcp_server import server
         server.run(transport="stdio")
     elif opt.command=="overview": print(json.dumps(Hub().overview(),ensure_ascii=False,indent=2))
+    elif opt.command=="import-intake":
+        if not opt.intake_file: ap.error("--intake-file requerido")
+        print(json.dumps(Hub().import_intake(opt.intake_file),ensure_ascii=False,indent=2))
     else: print(json.dumps(Hub().review_signal(opt.signal_id,opt.confirm_reviewed_privacy_and_source_rights),ensure_ascii=False))
 
 if __name__=="__main__": main()

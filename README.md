@@ -36,3 +36,10 @@ python hub.py review-signal --signal-id ID --confirm-reviewed-privacy-and-source
 La revisión proyecta exclusivamente campos de taxonomía, ventana, conteos y proporción de la muestra. Rechaza base de uso desconocida, muestra menor a 30 o celdas menores a 5; estos umbrales son cautela inicial, no garantía de anonimato. No hay transporte a SFI ni dataset para entrenamiento.
 
 No almacenar en GitHub archivos de artistas, credenciales, contratos reales ni claves. Las referencias de derechos deben apuntar a un almacén privado autorizado. Ver [plan de operación](ROADMAP.md) y [integraciones verificadas en código](INTEGRATIONS.md).
+
+## Reutilización de la ficha de grabación existente
+Abrir localmente [la ficha original](intake/S115_Ficha_Grabacion_Prototipo.html), seleccionar audio y exportar la ficha JSON. Conservar el JSON y audio en almacenamiento privado; **no subirlos al repo**. Importar solo metadatos de operación y huella de la ficha al hub:
+```bash
+python hub.py import-intake --intake-file /ruta/privada/S115_ficha_grabacion.json
+```
+La huella de la ficha permite contrastarla con el original; los detalles de intérprete, composición, licencia y condiciones permanecen en el documento privado. La importación no transforma declaraciones en autorizaciones ni concede titularidad. El puente SFI público intentado en esta sesión devolvió HTTPError: sin estado del mundo verificado.

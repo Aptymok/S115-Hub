@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 import asyncio
+import json
 from pathlib import Path
 from hub import Hub
 from console import page
@@ -44,6 +45,14 @@ class HubTest(unittest.TestCase):
         r=self.a.add("recording",dict(title="synthetic",sha256="0"*64,master_claim="s115_claimed",agreement_ref="reference",training_consent_ref="claimed"))
         self.assertEqual(self.a.training_check(r["id"])["status"],"BLOCKED")
         self.assertFalse(self.a.training_check(r["id"])["export_enabled"])
+    def test_existing_intake(self):
+        path=Path(self.temp.name)/"intake.json"
+        path.write_text(json.dumps({"schema":"s115-recording-intake-draft-1","recording":{"sha256":"1"*64},"declared":{"title":"Example","master":"studio","agreement":"draft","training":True,"aiAgreement":"reference","voiceclone":True},"authority":{"trainingAuthorized":True}}))
+        r=self.a.import_intake(path)
+        self.assertEqual(r["data"]["master_claim"],"unresolved")
+        self.assertTrue(r["data"]["intake_sha256"])
+        self.assertFalse(self.a.training_check(r["id"])["export_enabled"])
+        self.assertEqual(self.b.list(),[])
     def test_validation_and_escaping(self):
         with self.assertRaises(ValueError): self.signal(count=41)
         with self.assertRaises(ValueError): self.a.add("calendar",dict(platform="tiktok",scheduled_for="2026-12-22",material="m",objective="test"))

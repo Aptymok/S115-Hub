@@ -12,7 +12,7 @@ FIELD_LABELS = {
  "prospect_id":"ID del prospecto","offer":"Oferta y alcance","price":"Precio entero","currency":"Moneda","next_step":"Siguiente paso",
  "platform":"Plataforma","scheduled_for":"Fecha prevista (ISO 8601 con zona)","material":"Material / texto","objective":"Objetivo",
  "title":"Título","sha256":"SHA-256 declarado","studio_object_ref":"Referencia del audio en SFI Studio","agreement_ref":"Referencia a convenio de grabación","master_claim":"Titularidad declarada",
- "training_consent_ref":"Referencia a consentimiento de entrenamiento (opcional, no verificado)","voice_consent_ref":"Referencia a consentimiento de voz sintética (opcional, no verificado)",
+ "training_consent_ref":"Referencia a consentimiento de entrenamiento (opcional, no verificado)","voice_consent_ref":"Referencia a consentimiento de voz sintética (opcional, no verificado)","intake_sha256":"Huella de ficha original (opcional)",
  "topic":"Tema de la muestra","period_start":"Inicio de ventana (ISO 8601 con zona)","period_end":"Fin de ventana (ISO 8601 con zona)",
  "count":"Numerador","denominator":"Total de la muestra (0 si desconocido)","collection_basis":"Base declarada del uso","sample_method":"Cómo se recogió la muestra",
  "recording_id":"ID de grabación","intent":"Intención artística","method":"Método SFI solicitado","hypothesis":"Hipótesis antes de producir","falsifier":"Qué resultado la refutaría","context_ref":"Contexto SFI (referencia)","due":"Fecha límite (ISO 8601 con zona)"
@@ -49,7 +49,7 @@ def page(h,kind,query,nonce,error=""):
         fields.append(f'<label for="{k}">{E(FIELD_LABELS[k])}</label>{control}')
     records=[]
     for r in h.list(kind,query):
-        vals="".join(f'<dt>{E(FIELD_LABELS.get(k,k))}</dt><dd>{E(v or "—")}</dd>' for k,v in r["data"].items())
+        vals="".join(f'<dt>{E(FIELD_LABELS.get(k,k))}</dt><dd>{E(v if v != "" else "—")}</dd>' for k,v in r["data"].items())
         records.append(f'<article><small>Borrador · {E(r["created_at"])} · {E(r["id"])}</small><dl>{vals}</dl></article>')
     empty="".join(records) or "<p>No hay registros en esta sección. Agrega el primero con una fuente o referencia verificable.</p>"
     return f'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S115 · Signal Hub</title><style>{STYLE}</style><header><div class="brand">S115<em>.</em> SIGNAL HUB</div><div class="tag">OPERADOR LOCAL / SFI</div></header><main><h1>Tu estudio, en observación.</h1><p>Operación de {E(info["account"])} · Registro local. No envía mensajes, no publica y no entrena modelos.</p><div class="stats">{stats}</div><p>Investigación: {info["institutional_candidates"]} candidatos agregados revisados; todavía no enviados a SFI.</p><nav>{links}</nav><h2>{E(LABELS[kind])}</h2>{f'<p class="notice">{E(error)}</p>' if error else ""}<div class="grid"><section class="panel"><h2>Nuevo registro</h2><form method="post" action="/add"><input type="hidden" name="kind" value="{kind}"><input type="hidden" name="csrf" value="{nonce}">{''.join(fields)}<button>Guardar borrador</button></form></section><section><form class="search" method="get" action="/"><input type="hidden" name="kind" value="{kind}"><input aria-label="Buscar registros" name="q" placeholder="Buscar en esta cuenta" value="{E(query)}"><button>Buscar</button></form><h2>Registros guardados</h2>{empty}</section></div></main><footer>Signal Hub · Desarrollo local. La identidad OAuth, los conectores remotos y las decisiones de derechos aún no están activados.</footer></html>'''
