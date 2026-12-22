@@ -52,3 +52,7 @@ Una voz acústica autorizada y una necesidad comercial concreta. Elegir audienci
 - Implementado local: sesión autenticada y revocable, roles S115 por cuenta, almacenamiento y descarga privada WAV/PDF, integridad SHA-256, historial por finalidad, revisión de producción declarada y revocación; MCP local con sesión de agente limitada, las acciones externas permanecen bloqueadas.
 - Ejercido con dos cuentas y datos sintéticos: aislamiento de originales, derechos y registros; intento negativo de acceso intercuenta; retiro de declaración y bloqueo; prueba SDK de suplantación por variable de cuenta y suspensión.
 - Pendiente: OAuth y almacenamiento remoto de S115, política RLS ejercida y verificada, primer original real y revisión documental real. No se modificó SFI/Supabase ni se provisionó una cuenta real. Véase [O02](O02-PRIVATE-STUDIO.md).
+
+## Estado O03 · 21-dic-2026
+- Laboratorio privado en la consola y MCP: preparación de solicitudes, permiso Studio diferenciado, verificación de original por hash y cliente OAuth dedicado para análisis/producción de objetos existentes; lectura posterior, versiones y escucha declarada. No nuevo extractor DSP.
+- O03 implementado localmente y probado con respuestas simuladas; no cerrado en producción. No se activaron cuentas ni recursos remotos, no se efectuó análisis musical real, no se renderizaron dos versiones. No se cambió SFI. Véase [O03](O03-AUDIO-LAB.md) para operación, coste y límites. FAD/MIHM y observatorio cultural permanecen pendientes de invocación por capacidades autorizadas.

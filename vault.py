@@ -10,7 +10,7 @@ from hub import Hub, now, require_text
 
 AUDIO_LIMIT=150*1024*1024
 DOC_LIMIT=10*1024*1024
-PURPOSES=("production","distribution","institutional_research","training","voice_synthesis","master_ownership")
+PURPOSES=("studio_analysis","production","distribution","institutional_research","training","voice_synthesis","master_ownership")
 AUDIO_ROLES={"producer","artist"}
 
 def sha_file(path):
@@ -143,7 +143,7 @@ class Vault:
         from zoneinfo import ZoneInfo
         from datetime import datetime
         self._audio_role();recording=self.recording(recording_id)
-        if purpose not in PURPOSES or action not in ("declare","deny","withdraw","review_production"):
+        if purpose not in PURPOSES or action not in ("declare","deny","withdraw","review_production","review_analysis"):
             raise ValueError("Decisión no admitida.")
         scope=require_text(scope,"alcance y condiciones")
         today=datetime.now(ZoneInfo("America/Mexico_City")).date()
@@ -157,8 +157,9 @@ class Vault:
             evidence_id=None;until_date=None
         with self.hub.connect() as c:
             c.execute("BEGIN IMMEDIATE")
-            if action=="review_production":
-                if purpose!="production" or self.principal.role!="producer":raise PermissionError("Solo productor revisa producción de su propia cuenta.")
+            if action in ("review_production","review_analysis"):
+                expected="production" if action=="review_production" else "studio_analysis"
+                if purpose!=expected or self.principal.role!="producer":raise PermissionError("Solo productor revisa el propósito correspondiente de su propia cuenta.")
                 previous=self._current(c,recording_id,purpose)
                 if not previous or previous["action"]!="declare" or date.fromisoformat(previous["until_date"])<today:
                     raise ValueError("Requiere una declaración vigente y no retirada.")
@@ -191,7 +192,8 @@ class Vault:
                 else:
                     try:self.verified_path(row["evidence_id"],"agreement")
                     except (ValueError,OSError):status="EVIDENCE_UNVERIFIED"
-                    else:status="LOCAL_PRODUCTION_REVIEWED" if row["action"]=="review_production" and original_ok else "DECLARED_DOCUMENT_REVIEW_REQUIRED"
+                    else:
+                        status=({"review_production":"LOCAL_PRODUCTION_REVIEWED","review_analysis":"LOCAL_ANALYSIS_REVIEWED"}.get(row["action"],"DECLARED_DOCUMENT_REVIEW_REQUIRED") if original_ok else "DECLARED_DOCUMENT_REVIEW_REQUIRED")
             result[purpose]=status
         return {"original_integrity_verified":original_ok,"purpose_status":result,"production_execution_allowed":False,
                 "distribution_allowed":False,"training_allowed":False,"voice_synthesis_allowed":False,

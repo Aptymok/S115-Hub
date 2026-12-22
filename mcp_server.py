@@ -98,3 +98,17 @@ def s115_recording_rights(recording_id: str) -> dict:
     from vault import Vault
     h,p=agent_principal()
     return Vault(h,p).status(recording_id)
+
+@server.tool()
+def s115_prepare_audio_request(recording_id: str, object_id: str, mode: str, intent: str, constraints: str, bpm: float | None = None, key: str = "") -> dict:
+    """Prepare a private audio request. No upload, analysis, production, external execution or authority granted. Modes: OBSERVE, ANALYZE, VOICE_MUSICALIZE, MASTER_ADJUST."""
+    from studio import Studio
+    h,p=agent_principal()
+    return Studio(h,p).create(recording_id,object_id,mode,intent,constraints,bpm,key)
+
+@server.tool()
+def s115_audio_requests(recording_id: str) -> list[dict]:
+    """Read private prepared requests and persisted local Studio readbacks for this account; cannot invoke external Studio or approve production."""
+    from studio import Studio
+    h,p=agent_principal()
+    return Studio(h,p).list(recording_id)

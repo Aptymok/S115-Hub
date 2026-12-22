@@ -219,8 +219,9 @@ class Hub:
 
 def main():
     ap=argparse.ArgumentParser(description="S115 local hub")
-    ap.add_argument("command",choices=["console","mcp","overview","review-signal","import-intake","import-radar","import-sfi-radar","radar","provision-account","agent-session","suspend-account"])
+    ap.add_argument("command",choices=["console","mcp","overview","review-signal","import-intake","import-radar","import-sfi-radar","radar","provision-account","agent-session","suspend-account","studio-run"])
     ap.add_argument("--signal-id")
+    ap.add_argument("--request-id")
     ap.add_argument("--intake-file")
     ap.add_argument("--radar-file")
     ap.add_argument("--account")
@@ -243,6 +244,10 @@ def main():
                 if password!=getpass("Repítela: "):ap.error("Las contraseñas no coinciden.")
                 auth.provision(opt.account,opt.role,password);print("Cuenta local creada.")
             else:print(auth.write_agent_session(opt.account,password,opt.session_file))
+    elif opt.command=="studio-run":
+        if not opt.account or not opt.request_id:ap.error("--account y --request-id requeridos")
+        from studio_http import cli
+        cli(opt.account,opt.request_id)
     elif opt.command=="console":
         from console import serve
         serve()

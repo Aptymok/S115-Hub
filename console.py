@@ -64,7 +64,7 @@ def page(h,kind,query,nonce,error="",role=""):
         vals="".join(f'<dt>{E(FIELD_LABELS.get(k,k))}</dt><dd>{visible_value(k,v)}</dd>' for k,v in r["data"].items())
         records.append(f'<article><small>{E(RADAR_LABELS.get(r.get("qualification"),"Borrador"))} · {E(r["created_at"])} · {E(r["id"])}</small><dl>{vals}</dl></article>')
     empty="".join(records) or "<p>No hay registros en esta sección. Agrega el primero con una fuente o referencia verificable.</p>"
-    return f'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S115 · Signal Hub</title><style>{STYLE}</style><header><div class="brand">S115<em>.</em> SIGNAL HUB</div><div class="tag">{E(role or "OPERADOR LOCAL")} · S115</div></header><main><h1>Tu estudio, en observación.</h1><p>Operación de {E(info["account"])} · Registro local. No envía mensajes, no publica y no entrena modelos.</p><div class="stats">{stats}</div><p>{("Investigación: "+str(info["institutional_candidates"])+" candidatos agregados revisados; todavía no enviados a SFI.") if role in ("","producer","researcher") else ""}</p><nav>{links}{'<a href="/vault">Originales y derechos privados</a>' if role in ("","producer","artist") else ""}</nav><form method="post" action="/logout"><input type="hidden" name="csrf" value="{nonce}"><button>Cerrar sesión</button></form><h2>{E(LABELS[kind])}</h2>{f'<p class="notice">{E(error)}</p>' if error else ""}<div class="grid"><section class="panel"><h2>Nuevo registro</h2><form method="post" action="/add"><input type="hidden" name="kind" value="{kind}"><input type="hidden" name="csrf" value="{nonce}">{''.join(fields)}<button>Guardar borrador</button></form></section><section><form class="search" method="get" action="/"><input type="hidden" name="kind" value="{kind}"><input aria-label="Buscar registros" name="q" placeholder="Buscar en esta cuenta" value="{E(query)}"><button>Buscar</button></form><h2>Registros guardados</h2>{empty}</section></div></main><footer>Signal Hub · Desarrollo local. Sesión local autenticada. OAuth remoto, ejecución externa y entrenamiento siguen desactivados.</footer></html>'''
+    return f'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S115 · Signal Hub</title><style>{STYLE}</style><header><div class="brand">S115<em>.</em> SIGNAL HUB</div><div class="tag">{E(role or "OPERADOR LOCAL")} · S115</div></header><main><h1>Tu estudio, en observación.</h1><p>Operación de {E(info["account"])} · Registro local. No envía mensajes, no publica y no entrena modelos.</p><div class="stats">{stats}</div><p>{("Investigación: "+str(info["institutional_candidates"])+" candidatos agregados revisados; todavía no enviados a SFI.") if role in ("","producer","researcher") else ""}</p><nav>{links}{'<a href="/vault">Originales y derechos privados</a>' if role in ("","producer","artist") else ""}</nav><form method="post" action="/logout"><input type="hidden" name="csrf" value="{nonce}"><button>Cerrar sesión</button></form><h2>{E(LABELS[kind])}</h2>{f'<p class="notice">{E(error)}</p>' if error else ""}<div class="grid"><section class="panel"><h2>Nuevo registro</h2><form method="post" action="/add"><input type="hidden" name="kind" value="{kind}"><input type="hidden" name="csrf" value="{nonce}">{''.join(fields)}<button>Guardar borrador</button></form></section><section><form class="search" method="get" action="/"><input type="hidden" name="kind" value="{kind}"><input aria-label="Buscar registros" name="q" placeholder="Buscar en esta cuenta" value="{E(query)}"><button>Buscar</button></form><h2>Registros guardados</h2>{empty}</section></div></main><footer>Signal Hub · Desarrollo local. Sesión local autenticada. OAuth remoto de Studio se autoriza por separado en la terminal del operador. Sin publicación ni entrenamiento.</footer></html>'''
 
 def _shell(title,content):
     return f'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>S115 · {E(title)}</title><style>{STYLE}</style><header><div class="brand">S115<em>.</em> SIGNAL HUB</div></header><main>{content}</main></html>'''
@@ -80,7 +80,7 @@ def vault_page(h,p,nonce,error=""):
         return _shell("Acceso restringido",'<a href="/">Volver a la consola</a><h1>Expedientes reservados.</h1><p>Tu rol no incluye acceso a grabaciones privadas.</p>')
     files=v.list()
     docs="".join(f'<article><strong>{"Original WAV" if f["kind"]=="original" else "Documento PDF"}</strong><p>{E(f["sha256"])} · {f["bytes"]} bytes</p><a href="/download?id={E(f["id"])}">Descargar archivo privado</a></article>' for f in files)
-    recs="".join(f'<article><strong>{E(r["data"]["title"])}</strong><p>{E(r["data"]["sha256"])}</p><a href="/rights?id={E(r["id"])}">Consultar expediente y permisos</a></article>' for r in h.list("recording"))
+    recs="".join(f'<article><strong>{E(r["data"]["title"])}</strong><p>{E(r["data"]["sha256"])}</p><a href="/rights?id={E(r["id"])}">Consultar expediente y permisos</a> · <a href="/studio?id={E(r["id"])}">Laboratorio de audio</a></article>' for r in h.list("recording"))
     err=f'<p class="notice">{E(error)}</p>' if error else ""
     return _shell("Originales",f'''<a href="/">Volver a la consola</a><h1>Originales y derechos.</h1><p>Cuenta {E(p.account)} · {E(p.role)}. Archivos separados por cuenta; no se publican ni se entrenan modelos.</p>{err}<div class="grid"><section class="panel"><h2>Original WAV PCM</h2><form method="post" action="/upload" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="kind" value="original"><label>Título</label><input name="title" maxlength="2000" required><label>Archivo original (máx. 150 MB)</label><input type="file" name="file" accept=".wav" required><button>Registrar original privado</button></form><h2>Documento de derechos</h2><form method="post" action="/upload" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="kind" value="agreement"><label>PDF (máx. 10 MB)</label><input type="file" name="file" accept=".pdf" required><button>Guardar evidencia privada</button></form></section><section><h2>Grabaciones</h2>{recs or "<p>Sin originales registrados.</p>"}<h2>Archivos privados</h2>{docs or "<p>Sin archivos.</p>"}</section></div>''')
 
@@ -88,17 +88,45 @@ def rights_page(h,p,nonce,ident,error=""):
     from vault import Vault,PURPOSES
     v=Vault(h,p)
     rec=v.recording(ident);s=v.status(ident);hist=v.history(ident)
-    labels={"production":"Producción","distribution":"Distribución","institutional_research":"Investigación SFI","training":"Entrenamiento de IA","voice_synthesis":"Síntesis de voz","master_ownership":"Titularidad del máster"}
-    status_labels={"PENDING":"Pendiente","BLOCKED":"Bloqueado/retirado","EXPIRED":"Vigencia vencida","EVIDENCE_UNVERIFIED":"Evidencia no comprobada","LOCAL_PRODUCTION_REVIEWED":"Revisión humana local registrada","DECLARED_DOCUMENT_REVIEW_REQUIRED":"Declaración documentada · revisión requerida"}
+    labels={"studio_analysis":"Análisis privado en SFI Studio","production":"Producción","distribution":"Distribución","institutional_research":"Investigación SFI","training":"Entrenamiento de IA","voice_synthesis":"Síntesis de voz","master_ownership":"Titularidad del máster"}
+    status_labels={"PENDING":"Pendiente","BLOCKED":"Bloqueado/retirado","EXPIRED":"Vigencia vencida","EVIDENCE_UNVERIFIED":"Evidencia no comprobada","LOCAL_PRODUCTION_REVIEWED":"Revisión humana local registrada","LOCAL_ANALYSIS_REVIEWED":"Permiso de análisis revisado localmente","DECLARED_DOCUMENT_REVIEW_REQUIRED":"Declaración documentada · revisión requerida"}
     states="".join(f'<dt>{labels[k]}</dt><dd>{E(status_labels.get(value,value))}</dd>' for k,value in s["purpose_status"].items())
     options="".join(f'<option value="{k}">{labels[k]}</option>' for k in PURPOSES)
     evidence="".join(f'<option value="{E(d["id"])}">{E(d["sha256"][:16])}… · PDF privado</option>' for d in v.list() if d["kind"]=="agreement")
     actions='<option value="declare">Declarar permiso con evidencia</option><option value="deny">Denegar</option><option value="withdraw">Retirar permiso</option>'
-    if p.role=="producer":actions+='<option value="review_production">Registrar revisión humana de producción</option>'
-    event_names={"declare":"Declaración","deny":"Denegación","withdraw":"Retiro","review_production":"Revisión humana declarada"}
+    if p.role=="producer":actions+='<option value="review_production">Registrar revisión humana de producción</option><option value="review_analysis">Registrar revisión humana de análisis en Studio</option>'
+    event_names={"declare":"Declaración","deny":"Denegación","withdraw":"Retiro","review_production":"Revisión humana declarada","review_analysis":"Revisión humana de análisis declarada"}
     history="".join(f'<article><small>{E(e["created_at"])}</small><p>{E(labels[e["purpose"]])} · {E(event_names[e["action"]])}</p><p>{E(e["scope"])}</p></article>' for e in hist)
     err=f'<p class="notice">{E(error)}</p>' if error else ""
-    return _shell("Derechos",f'''<a href="/vault">Volver a originales</a><h1>{E(rec["title"])}</h1><p>Integridad del original: {"comprobada" if s["original_integrity_verified"] else "no comprobada"}. Ninguna acción externa habilitada.</p>{err}<div class="grid"><section class="panel"><h2>Registrar decisión</h2><form method="post" action="/rights/decision"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="recording_id" value="{E(ident)}"><label>Finalidad</label><select name="purpose">{options}</select><label>Acción</label><select name="action">{actions}</select><label>Alcance, territorio y condiciones revisadas</label><textarea name="scope" maxlength="2000" required></textarea><label>Documento privado (para declarar permiso)</label><select name="evidence_id"><option value="">Seleccionar PDF</option>{evidence}</select><label>Vigencia (requerida al declarar)</label><input type="date" name="until_date"><button>Registrar en expediente</button></form><p>Una revisión es una declaración humana, no una firma electrónica ni transferencia de propiedad.</p></section><section><h2>Permisos por finalidad</h2><dl>{states}</dl><h2>Historial</h2>{history or "<p>Sin decisiones registradas.</p>"}</section></div>''')
+    return _shell("Derechos",f'''<a href="/vault">Volver a originales</a> · <a href="/studio?id={E(ident)}">Laboratorio de audio</a><h1>{E(rec["title"])}</h1><p>Integridad del original: {"comprobada" if s["original_integrity_verified"] else "no comprobada"}. Este registro no autoriza por sí solo ninguna ejecución externa.</p>{err}<div class="grid"><section class="panel"><h2>Registrar decisión</h2><form method="post" action="/rights/decision"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="recording_id" value="{E(ident)}"><label>Finalidad</label><select name="purpose">{options}</select><label>Acción</label><select name="action">{actions}</select><label>Alcance, territorio y condiciones revisadas</label><textarea name="scope" maxlength="2000" required></textarea><label>Documento privado (para declarar permiso)</label><select name="evidence_id"><option value="">Seleccionar PDF</option>{evidence}</select><label>Vigencia (requerida al declarar)</label><input type="date" name="until_date"><button>Registrar en expediente</button></form><p>Una revisión es una declaración humana, no una firma electrónica ni transferencia de propiedad.</p></section><section><h2>Permisos por finalidad</h2><dl>{states}</dl><h2>Historial</h2>{history or "<p>Sin decisiones registradas.</p>"}</section></div>''')
+
+def studio_page(h,p,nonce,ident,error=""):
+    from studio import Studio,KEYS,METHOD_LIMITS
+    from vault import Vault
+    st=Studio(h,p);rec=st.v.recording(ident);rights=st.v.status(ident)
+    requests=[]
+    states={"DRAFT":"Propuesta guardada","SOURCE_READBACK":"Medidas de fuente recuperadas","OBSERVATION_READBACK":"Análisis leído de Studio","TECHNICAL_READBACK":"Versión releída y contrastada","HUMAN_LISTENING_DECLARED":"Escucha humana registrada","MUTATION_REQUESTED":"Solicitud enviada; resultado pendiente","OUTPUT_REFERENCE_REPORTED":"Referencia de resultado; falta verificación","RECONCILIATION_REQUIRED":"Revisar en Studio antes de repetir","BLOCKED":"No se verificó la operación"}
+    mode_labels={"OBSERVE":"Recuperar medidas existentes","ANALYZE":"Solicitar análisis acústico","VOICE_MUSICALIZE":"Musicalizar voz original","MASTER_ADJUST":"Probar ajuste del máster"}
+    for r in st.list(ident):
+        spec=r["spec"];events=[]
+        for e in r["events"]:
+            d=e["data"];snap=d.get("snapshot");lines=[]
+            if snap:
+                lines.append("<h3>Medidas recuperadas de Studio</h3><dl>"+"".join(f'<dt>{E(KEYS.get(m["feature"],m["feature"]))}</dt><dd>{E(m["value"])} {E(m["unit"])}</dd>' for m in snap["metrics"])+"</dl>")
+                lines.append(f'<small>Motor: {E(snap["engine_version"])} · {"Análisis completo según Studio" if snap["analysis_status"]=="COMPLETE" else "Análisis degradado; faltan medidas"} · Huella: {E(snap["sha256"])}</small>')
+            if d.get("suggestions"):lines.append("<h3>Qué probar a oído</h3><ul>"+"".join(f"<li>{E(x)}</li>" for x in d["suggestions"])+"</ul>")
+            if d.get("comparison"):lines.append("<h3>Original frente a versión</h3><dl>"+"".join(f'<dt>{E(KEYS.get(m["feature"],m["feature"]))}</dt><dd>{E(m["before"])} → {E(m["after"])} {E(m["unit"])}; diferencia {E(m["delta"])}</dd>' for m in d["comparison"])+"</dl>")
+            if e["kind"]=="HUMAN_LISTENING_DECLARED":lines.append(f'<p>{E(d["assessment"])}</p><p>Elección declarada: {E({"original":"Original","variant":"Versión","no_preference":"Sin preferencia"}[d["choice"]])}. Escucha ciega declarada: {"sí" if d["blind_declared"] else "no"}.</p>')
+            if e["kind"]=="RECONCILIATION_REQUIRED":lines.append("<p>La solicitud pudo haber llegado al servidor. Comprueba el objeto remoto; no se repetirá automáticamente.</p>")
+            events.append(f'<section class="panel"><small>{E(e["at"])}</small><h3>{E(states.get(e["kind"],e["kind"]))}</h3>{"".join(lines)}</section>')
+        review=""
+        if any(e["kind"]=="TECHNICAL_READBACK" for e in r["events"]):
+            review=f'<form method="post" action="/studio/listen"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="recording_id" value="{E(ident)}"><input type="hidden" name="request_id" value="{E(r["id"])}"><label>¿Qué escuchaste y qué preservó mejor la intención?</label><textarea name="assessment" required maxlength="2000"></textarea><label>Preferencia después de escuchar a volumen igualado</label><select name="choice"><option value="original">Original</option><option value="variant">Versión propuesta</option><option value="no_preference">Sin preferencia</option></select><label><input style="width:auto" type="checkbox" name="blind" value="yes"> Escuché sin conocer cuál era cada versión</label><button>Registrar escucha</button></form>'
+        requests.append(f'<article><small>{E(states.get(r["state"],r["state"]))}</small><h2>{E(mode_labels[spec["mode"]])}</h2><p>{E(spec["intent"])}</p><p>Conservar / evitar: {E(spec["constraints"])}</p><small>Solicitud: {E(r["id"])} · Objeto Studio: {E(spec["object_id"])}</small><p>BPM: {E(spec["bpm"] if spec["bpm"] else "Sin fijar")} · Tonalidad: {E(spec["key"] or "Sin fijar")}</p>{"".join(events)}{review}</article>')
+    missing="Permiso de análisis revisado." if rights["purpose_status"].get("studio_analysis")=="LOCAL_ANALYSIS_REVIEWED" else "Falta revisar el permiso de análisis en el expediente."
+    opts="".join(f'<option value="{k}">{E(v)}</option>' for k,v in mode_labels.items())
+    methods="".join(f'<dt>{E(k)}</dt><dd>{E(v)}</dd>' for k,v in METHOD_LIMITS.items())
+    return _shell("Laboratorio de audio",f"""<a href="/vault">Originales</a> · <a href="/rights?id={E(ident)}">Derechos</a><h1>Laboratorio de audio.</h1><p>{E(rec["title"])} · {E(missing)} No se envían grabaciones desde esta consola.</p>{f'<p class="notice">{E(error)}</p>' if error else ""}<div class="grid"><section class="panel"><h2>Preparar una prueba</h2><p>Usa el identificador del mismo original que ya existe en tu Studio SFI. El operador confirmará la huella antes de ejecutar.</p><form method="post" action="/studio/create"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="recording_id" value="{E(ident)}"><label>Objeto original de SFI Studio</label><input name="object_id" required><label>Qué quieres hacer</label><select name="mode">{opts}</select><label>Intención del artista</label><textarea name="intent" required maxlength="1000"></textarea><label>Qué conservar / qué evitar</label><textarea name="constraints" required maxlength="1000"></textarea><label>Tempo deseado (solo producción, opcional)</label><input name="bpm" type="number" min="60" max="200" step="0.1"><label>Tonalidad (solo producción, opcional; C major, A minor)</label><input name="key" maxlength="24"><button>Guardar propuesta privada</button></form><p>La ejecución se realiza por el operador autenticado, una solicitud cada vez, tras permiso explícito. Las restricciones de texto son para revisión humana, no instrucciones del motor.</p><h2>Contexto metodológico pendiente</h2><dl>{methods}</dl></section><section><h2>Propuestas y observaciones</h2>{"".join(requests) or "<p>No hay solicitudes aún.</p>"}</section></div>""")
 
 def serve():
     import cgi, hmac, hashlib, shutil
@@ -146,6 +174,7 @@ def serve():
                     self.html(page(h,kind,params.get("q",[""])[0][:500],csrf,role=p.role))
                 elif route.path=="/vault":self.html(vault_page(h,p,csrf))
                 elif route.path=="/rights":self.html(rights_page(h,p,csrf,params.get("id",[""])[0]))
+                elif route.path=="/studio":self.html(studio_page(h,p,csrf,params.get("id",[""])[0]))
                 elif route.path=="/download":
                     row,path=Vault(h,p).verified_path(params.get("id",[""])[0])
                     suffix="wav" if row["kind"]=="original" else "pdf"
@@ -196,6 +225,22 @@ def serve():
                 try:h.add(kind,data)
                 except ValueError as exc:self.html(page(h,kind,"",csrf,str(exc),role=p.role),400);return
                 self.redirect("/?kind="+kind);return
+            if self.path in ("/studio/create","/studio/listen"):
+                from studio import Studio
+                ident=data.get("recording_id","")
+                try:
+                    st=Studio(h,p)
+                    if self.path=="/studio/create":
+                        st.create(ident,data.get("object_id",""),data.get("mode",""),data.get("intent",""),data.get("constraints",""),float(data["bpm"]) if data.get("bpm") else None,data.get("key",""))
+                    else:
+                        request=st.get(data.get("request_id",""))
+                        if request["recording_id"]!=ident:raise ValueError("La solicitud no pertenece a este expediente.")
+                        st.listen(request["id"],data.get("assessment",""),data.get("choice",""),data.get("blind")=="yes")
+                    self.redirect("/studio?id="+ident)
+                except (ValueError,PermissionError):
+                    try:self.html(studio_page(h,p,csrf,ident,"No se guardó la solicitud: comprueba el objeto, el permiso, la grabación y los parámetros."),400)
+                    except (ValueError,PermissionError):self.send_error(404)
+                return
             if self.path=="/rights/decision":
                 ident=data.get("recording_id","")
                 try:
