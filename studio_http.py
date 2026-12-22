@@ -110,13 +110,20 @@ def cli(account,request_id):
               "\nIntención:",s["intent"],"\nRestricciones humanas (no son parámetros DSP):",s["constraints"],
               "\nBPM:",s["bpm"]," Tonalidad:",s["key"])
         run=s["mode"]!="OBSERVE"
+        budget=None
         if run:
             print("No hay estimador ni límite de coste remoto en el contrato. No se autoriza gasto adicional por defecto.")
             print("Antes de continuar confirma que la ejecución cabe en los recursos autorizados, el derecho de usar Studio y que los parámetros son suficientes. No se envían audio local ni términos del convenio.")
             if input("Escribe AUTORIZO ESTA EJECUCION para realizar un solo intento: ")!="AUTORIZO ESTA EJECUCION":raise PermissionError("No autorizado.")
             if input("¿Ya verificaste con el responsable de Studio los recursos y costes para este intento? Escribe RECURSOS VERIFICADOS: ")!="RECURSOS VERIFICADOS":raise PermissionError("Recursos y coste no confirmados.")
+            from studio import budget_approval
+            budget={"max_minor":int(input("Máximo aprobado (centavos/unidades menores): ")),
+                    "estimated_minor":int(input("Estimación verificada por responsable (unidades menores): ")),
+                    "currency":input("Divisa MXN/USD/EUR: ").strip().upper(),
+                    "approval_ref":input("Referencia privada de aprobación: ")}
+            budget_approval(budget)
         client=authorize(run)
-        try:r=studio.run(request_id,client,allow_run=run,allow_production=producing and run)
+        try:r=studio.run(request_id,client,allow_run=run,allow_production=producing and run,budget=budget)
         except Exception as exc:
             raise SystemExit("No se verificó la operación ("+type(exc).__name__+"). Revisa la solicitud en la consola; no repitas una mutación pendiente.") from None
         print("Estado:",r["state"],"— constancia local guardada; consulta la consola.")

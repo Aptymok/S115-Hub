@@ -43,6 +43,7 @@ def page(h,kind,query,nonce,error="",role=""):
     info=h.overview()
     visible=permitted_kinds(role) if role else KINDS
     links="".join(f'<a class="{"active" if k==kind else ""}" href="/?kind={k}">{E(LABELS[k])}</a>' for k in KINDS if k in visible)
+    if role in ("producer","researcher"):links+='<a href="/observatory">Observatorio O04</a>'
     stats="".join(f'<a class="stat" href="/?kind={k}"><small>{E(LABELS[k])}</small><strong>{n}</strong></a>' for k,n in info["counts"].items() if k in visible)
     fields=[]
     for k in FIELDS[kind]:
@@ -79,7 +80,7 @@ def vault_page(h,p,nonce,error=""):
     if p.role not in ("producer","artist"):
         return _shell("Acceso restringido",'<a href="/">Volver a la consola</a><h1>Expedientes reservados.</h1><p>Tu rol no incluye acceso a grabaciones privadas.</p>')
     files=v.list()
-    docs="".join(f'<article><strong>{"Original WAV" if f["kind"]=="original" else "Documento PDF"}</strong><p>{E(f["sha256"])} · {f["bytes"]} bytes</p><a href="/download?id={E(f["id"])}">Descargar archivo privado</a></article>' for f in files)
+    docs="".join(f'<article><strong>{"WAV custodiado" if f["kind"]=="original" else "Documento PDF"}</strong><p>{E(f["sha256"])} · {f["bytes"]} bytes</p><a href="/download?id={E(f["id"])}">Descargar archivo privado</a></article>' for f in files)
     recs="".join(f'<article><strong>{E(r["data"]["title"])}</strong><p>{E(r["data"]["sha256"])}</p><a href="/rights?id={E(r["id"])}">Consultar expediente y permisos</a> · <a href="/studio?id={E(r["id"])}">Laboratorio de audio</a></article>' for r in h.list("recording"))
     err=f'<p class="notice">{E(error)}</p>' if error else ""
     return _shell("Originales",f'''<a href="/">Volver a la consola</a><h1>Originales y derechos.</h1><p>Cuenta {E(p.account)} · {E(p.role)}. Archivos separados por cuenta; no se publican ni se entrenan modelos.</p>{err}<div class="grid"><section class="panel"><h2>Original WAV PCM</h2><form method="post" action="/upload" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="kind" value="original"><label>Título</label><input name="title" maxlength="2000" required><label>Archivo original (máx. 150 MB)</label><input type="file" name="file" accept=".wav" required><button>Registrar original privado</button></form><h2>Documento de derechos</h2><form method="post" action="/upload" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="kind" value="agreement"><label>PDF (máx. 10 MB)</label><input type="file" name="file" accept=".pdf" required><button>Guardar evidencia privada</button></form></section><section><h2>Grabaciones</h2>{recs or "<p>Sin originales registrados.</p>"}<h2>Archivos privados</h2>{docs or "<p>Sin archivos.</p>"}</section></div>''')
@@ -114,6 +115,8 @@ def studio_page(h,p,nonce,ident,error=""):
             if snap:
                 lines.append("<h3>Medidas recuperadas de Studio</h3><dl>"+"".join(f'<dt>{E(KEYS.get(m["feature"],m["feature"]))}</dt><dd>{E(m["value"])} {E(m["unit"])}</dd>' for m in snap["metrics"])+"</dl>")
                 lines.append(f'<small>Motor: {E(snap["engine_version"])} · {"Análisis completo según Studio" if snap["analysis_status"]=="COMPLETE" else "Análisis degradado; faltan medidas"} · Huella: {E(snap["sha256"])}</small>')
+            if d.get("budget"):lines.append(f'<p>Presupuesto declarado: {E(d["budget"]["max_minor"])} unidades menores {E(d["budget"]["currency"])}. Estimado: {E(d["budget"]["estimated_minor"])}. No es cobro verificado ni límite remoto.</p>')
+            if e["kind"]=="SOURCE_READBACK" and d.get("analysis_ack_correlated") is False:lines.append("<p>El servidor no entregó identificador del intento en la respuesta de análisis; la lectura corresponde al registro actual, no a causalidad comprobada.</p>")
             if d.get("suggestions"):lines.append("<h3>Qué probar a oído</h3><ul>"+"".join(f"<li>{E(x)}</li>" for x in d["suggestions"])+"</ul>")
             if d.get("comparison"):lines.append("<h3>Original frente a versión</h3><dl>"+"".join(f'<dt>{E(KEYS.get(m["feature"],m["feature"]))}</dt><dd>{E(m["before"])} → {E(m["after"])} {E(m["unit"])}; diferencia {E(m["delta"])}</dd>' for m in d["comparison"])+"</dl>")
             if e["kind"]=="HUMAN_LISTENING_DECLARED":lines.append(f'<p>{E(d["assessment"])}</p><p>Elección declarada: {E({"original":"Original","variant":"Versión","no_preference":"Sin preferencia"}[d["choice"]])}. Escucha ciega declarada: {"sí" if d["blind_declared"] else "no"}.</p>')
@@ -126,15 +129,15 @@ def studio_page(h,p,nonce,ident,error=""):
     missing="Permiso de análisis revisado." if rights["purpose_status"].get("studio_analysis")=="LOCAL_ANALYSIS_REVIEWED" else "Falta revisar el permiso de análisis en el expediente."
     opts="".join(f'<option value="{k}">{E(v)}</option>' for k,v in mode_labels.items())
     methods="".join(f'<dt>{E(k)}</dt><dd>{E(v)}</dd>' for k,v in METHOD_LIMITS.items())
-    return _shell("Laboratorio de audio",f"""<a href="/vault">Originales</a> · <a href="/rights?id={E(ident)}">Derechos</a><h1>Laboratorio de audio.</h1><p>{E(rec["title"])} · {E(missing)} No se envían grabaciones desde esta consola.</p>{f'<p class="notice">{E(error)}</p>' if error else ""}<div class="grid"><section class="panel"><h2>Preparar una prueba</h2><p>Usa el identificador del mismo original que ya existe en tu Studio SFI. El operador confirmará la huella antes de ejecutar.</p><form method="post" action="/studio/create"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="recording_id" value="{E(ident)}"><label>Objeto original de SFI Studio</label><input name="object_id" required><label>Qué quieres hacer</label><select name="mode">{opts}</select><label>Intención del artista</label><textarea name="intent" required maxlength="1000"></textarea><label>Qué conservar / qué evitar</label><textarea name="constraints" required maxlength="1000"></textarea><label>Tempo deseado (solo producción, opcional)</label><input name="bpm" type="number" min="60" max="200" step="0.1"><label>Tonalidad (solo producción, opcional; C major, A minor)</label><input name="key" maxlength="24"><button>Guardar propuesta privada</button></form><p>La ejecución se realiza por el operador autenticado, una solicitud cada vez, tras permiso explícito. Las restricciones de texto son para revisión humana, no instrucciones del motor.</p><h2>Contexto metodológico pendiente</h2><dl>{methods}</dl></section><section><h2>Propuestas y observaciones</h2>{"".join(requests) or "<p>No hay solicitudes aún.</p>"}</section></div>""")
+    return _shell("Laboratorio de audio",f"""<a href="/vault">Originales</a> · <a href="/rights?id={E(ident)}">Derechos</a> · <a href="/lab?id={E(ident)}">Versiones y QA O03</a><h1>Laboratorio de audio.</h1><p>{E(rec["title"])} · {E(missing)} No se envían grabaciones desde esta consola.</p>{f'<p class="notice">{E(error)}</p>' if error else ""}<div class="grid"><section class="panel"><h2>Preparar una prueba</h2><p>Usa el identificador del mismo original que ya existe en tu Studio SFI. El operador confirmará la huella antes de ejecutar.</p><form method="post" action="/studio/create"><input type="hidden" name="csrf" value="{nonce}"><input type="hidden" name="recording_id" value="{E(ident)}"><label>Objeto original de SFI Studio</label><input name="object_id" required><label>Qué quieres hacer</label><select name="mode">{opts}</select><label>Intención del artista</label><textarea name="intent" required maxlength="1000"></textarea><label>Qué conservar / qué evitar</label><textarea name="constraints" required maxlength="1000"></textarea><label>Tempo deseado (solo producción, opcional)</label><input name="bpm" type="number" min="60" max="200" step="0.1"><label>Tonalidad (solo producción, opcional; C major, A minor)</label><input name="key" maxlength="24"><button>Guardar propuesta privada</button></form><p>La ejecución se realiza por el operador autenticado, una solicitud cada vez, tras permiso explícito. Las restricciones de texto son para revisión humana, no instrucciones del motor.</p><h2>Contexto metodológico pendiente</h2><dl>{methods}</dl></section><section><h2>Propuestas y observaciones</h2>{"".join(requests) or "<p>No hay solicitudes aún.</p>"}</section></div>""")
 
-def serve():
+def create_server(port=8766):
     import cgi, hmac, hashlib, shutil
     from http.cookies import SimpleCookie
     from identity import Identity,SESSION_SECONDS
     from vault import Vault,AUDIO_LIMIT
     identity=Identity(); login_nonce=secrets.token_urlsafe(32); csrf_key=secrets.token_bytes(32)
-    bound="127.0.0.1:8766"
+    bound=""
     class H(BaseHTTPRequestHandler):
         def setup(self):
             super().setup();self.connection.settimeout(45)
@@ -147,7 +150,7 @@ def serve():
             return hmac.new(csrf_key,p.session_hash.encode(),hashlib.sha256).hexdigest()
         def html(self,body,status=200):
             self.send_response(status);self.send_header("Content-Type","text/html; charset=utf-8")
-            self.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+            self.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
             self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("Referrer-Policy","no-referrer");self.end_headers();self.wfile.write(body.encode())
         def redirect(self,path,cookie=None):
@@ -175,6 +178,20 @@ def serve():
                 elif route.path=="/vault":self.html(vault_page(h,p,csrf))
                 elif route.path=="/rights":self.html(rights_page(h,p,csrf,params.get("id",[""])[0]))
                 elif route.path=="/studio":self.html(studio_page(h,p,csrf,params.get("id",[""])[0]))
+                elif route.path in ("/lab","/lab/listening","/observatory"):
+                    from lab_console import lab_page,listen_page,observatory_page
+                    ident=params.get("id",[""])[0]
+                    if route.path=="/lab":self.html(lab_page(h,p,csrf,ident))
+                    elif route.path=="/lab/listening":self.html(listen_page(h,p,csrf,ident))
+                    else:self.html(observatory_page(h,p,csrf))
+                elif route.path=="/lab/audio":
+                    from audio_lab import AudioLab
+                    slot=params.get("slot",[""])[0]
+                    row,path=AudioLab(h,p).listening_file(params.get("id",[""])[0],slot)
+                    self.send_response(200);self.send_header("Content-Type","audio/wav")
+                    self.send_header("Content-Disposition",f'inline; filename="{slot}.wav"')
+                    self.send_header("Content-Length",str(row["bytes"]));self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.end_headers()
+                    with path.open("rb") as f:shutil.copyfileobj(f,self.wfile)
                 elif route.path=="/download":
                     row,path=Vault(h,p).verified_path(params.get("id",[""])[0])
                     suffix="wav" if row["kind"]=="original" else "pdf"
@@ -197,21 +214,36 @@ def serve():
             p=self._principal()
             if not p:self.send_error(403);return
             h=Hub(identity.hub.path,p.account);csrf=self._csrf(p)
-            if self.path=="/upload":
+            if self.path in ("/upload","/lab/upload"):
                 if p.role not in ("producer","artist"):self.send_error(403);return
                 try:
                     length=int(self.headers.get("Content-Length","0"))
                     if not 0<length<=AUDIO_LIMIT+65536 or not self.headers.get("Content-Type","").startswith("multipart/form-data;"):raise ValueError("Carga inválida.")
-                    form=cgi.FieldStorage(fp=self.rfile,headers=self.headers,environ={"REQUEST_METHOD":"POST","CONTENT_TYPE":self.headers["Content-Type"],"CONTENT_LENGTH":str(length)},limit=length,keep_blank_values=True,max_num_fields=8)
+                    form=cgi.FieldStorage(fp=self.rfile,headers=self.headers,environ={"REQUEST_METHOD":"POST","CONTENT_TYPE":self.headers["Content-Type"],"CONTENT_LENGTH":str(length)},limit=length,keep_blank_values=True,max_num_fields=12)
                     if not secrets.compare_digest(str(form.getfirst("csrf","")),csrf):self.send_error(403);return
                     field=form["file"]
                     if isinstance(field,list) or field.file is None or not field.filename:raise ValueError("Archivo requerido.")
                     v=Vault(h,p);kind=form.getfirst("kind","")
+                    if self.path=="/lab/upload":
+                        from audio_lab import AudioLab
+                        lab=AudioLab(h,p);ident=form.getfirst("recording_id","");project=form.getfirst("project_id","")
+                        lab._active(human=True,producer=True)
+                        if lab.get(project)["recording_id"]!=ident:raise ValueError("Proyecto ajeno a la grabación.")
+                        lab._rights(ident)
+                        obj=v.ingest(field.file,"original")
+                        lab.register(project,form.getfirst("slot",""),obj["id"],form.getfirst("parent_slot",""),
+                                     form.getfirst("prompt",""),int(form.getfirst("cost","")),form.getfirst("receipt_ref",""))
+                        self.redirect("/lab?id="+ident);return
                     if kind=="original":v.record_original(form.getfirst("title",""),field.file)
                     elif kind=="agreement":v.ingest(field.file,"agreement")
                     else:raise ValueError("Clase de archivo inválida.")
                     self.redirect("/vault")
-                except (ValueError,KeyError,PermissionError,OSError,TypeError) as exc:self.html(vault_page(h,p,csrf,str(exc)),400)
+                except (ValueError,KeyError,PermissionError,OSError,TypeError) as exc:
+                    if self.path=="/lab/upload":
+                        from lab_console import lab_page
+                        try:self.html(lab_page(h,p,csrf,form.getfirst("recording_id",""),str(exc)),400)
+                        except (ValueError,PermissionError,UnboundLocalError):self.send_error(400)
+                    else:self.html(vault_page(h,p,csrf,str(exc)),400)
                 return
             try:data=self.form()
             except (ValueError,UnicodeError):self.send_error(400);return
@@ -241,6 +273,50 @@ def serve():
                     try:self.html(studio_page(h,p,csrf,ident,"No se guardó la solicitud: comprueba el objeto, el permiso, la grabación y los parámetros."),400)
                     except (ValueError,PermissionError):self.send_error(404)
                 return
+            if self.path in ("/lab/create","/lab/start","/lab/review"):
+                from audio_lab import AudioLab
+                from lab_console import lab_page,listen_page
+                ident=data.get("recording_id","")
+                try:
+                    lab=AudioLab(h,p)
+                    if self.path=="/lab/create":
+                        lab.create(ident,data.get("intent",""),data.get("constraints",""),int(data.get("budget","")),data.get("currency",""),data.get("provider",""),data.get("model",""),data.get("budget_ref",""))
+                        self.redirect("/lab?id="+ident)
+                    elif self.path=="/lab/start":
+                        project=data.get("project_id","")
+                        if lab.get(project)["recording_id"]!=ident:raise ValueError("Proyecto ajeno.")
+                        lid=lab.start_listening(project);self.redirect("/lab/listening?id="+lid)
+                    else:
+                        lid=data.get("listen_id","")
+                        lab.submit_listening(lid,data.get("choice",""),data.get("assessment",""),data.get("matched")=="yes")
+                        self.redirect("/lab/listening?id="+lid)
+                except (ValueError,PermissionError) as exc:
+                    try:
+                        self.html(listen_page(h,p,csrf,data.get("listen_id",""),str(exc)) if self.path=="/lab/review" else lab_page(h,p,csrf,ident,str(exc)),400)
+                    except (ValueError,PermissionError):self.send_error(404)
+                return
+            if self.path in ("/observatory/create","/observatory/ingest","/observatory/review"):
+                from observatory import Observatory
+                from lab_console import observatory_page
+                try:
+                    o=Observatory(h,p)
+                    if self.path=="/observatory/create":
+                        for k in ("min_sample","min_coverage_pct","threshold_pp"):data[k]=int(data[k])
+                        o.create(data)
+                    elif self.path=="/observatory/ingest":
+                        ident=data.pop("protocol_id")
+                        for k in ("count","denominator","frame_size"):data[k]=int(data[k])
+                        for k in ("platform_change","source_checked"):
+                            if data[k] not in ("yes","no"):raise ValueError("Valor de control inválido.")
+                            data[k]=data[k]=="yes"
+                        support=data.pop("support")
+                        o.ingest(ident,data,support)
+                    else:o.review(data.get("protocol_id",""),data.get("confirm")=="yes")
+                    self.redirect("/observatory")
+                except (ValueError,PermissionError,KeyError) as exc:
+                    try:self.html(observatory_page(h,p,csrf,str(exc)),400)
+                    except (ValueError,PermissionError):self.send_error(403)
+                return
             if self.path=="/rights/decision":
                 ident=data.get("recording_id","")
                 try:
@@ -251,5 +327,11 @@ def serve():
                     except (ValueError,PermissionError):self.send_error(404)
                 return
             self.send_error(404)
-    print("S115 local: http://"+bound,flush=True)
-    ThreadingHTTPServer(("127.0.0.1",8766),H).serve_forever()
+    server=ThreadingHTTPServer(("127.0.0.1",port),H)
+    bound="127.0.0.1:"+str(server.server_port)
+    return server
+
+def serve():
+    with create_server() as server:
+        print("S115 local: http://127.0.0.1:"+str(server.server_port),flush=True)
+        server.serve_forever()

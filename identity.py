@@ -143,6 +143,23 @@ class Identity:
             raise
         return "Archivo de sesión creado; no lo publiques ni lo subas al repositorio."
 
+def require_active(hub, principal, roles=None, scope=None):
+    """Revalidate a principal (including session scope) on each protected operation."""
+    if (principal is None or principal.account != hub.account
+            or (roles is not None and principal.role not in roles)
+            or (scope is not None and principal.scope != scope)):
+        raise PermissionError("Cuenta, rol o ámbito no autorizado.")
+    with hub.connect() as c:
+        row = c.execute("""SELECT 1 FROM local_sessions s
+            JOIN local_identities i ON i.account=s.account
+            WHERE s.session_hash=? AND s.account=? AND s.scope=?
+              AND s.expires_at>? AND i.enabled=1 AND i.role=?""",
+            (principal.session_hash, principal.account, principal.scope,
+             int(time.time()), principal.role)).fetchone()
+    if not row:
+        raise PermissionError("Sesión local no vigente.")
+
+
 def agent_principal():
     """A local MCP launch cannot pick an account by S115_ACCOUNT alone."""
     path=os.environ.get("S115_AGENT_SESSION_FILE")

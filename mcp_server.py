@@ -112,3 +112,18 @@ def s115_audio_requests(recording_id: str) -> list[dict]:
     from studio import Studio
     h,p=agent_principal()
     return Studio(h,p).list(recording_id)
+
+
+@server.tool()
+def s115_audio_pilots(recording_id: str) -> list[dict]:
+    """Read private local audio pilot QA, receipts and recorded reviews; no rendering or permission mutation."""
+    from audio_lab import AudioLab
+    h,p=agent_principal()
+    return AudioLab(h,p).list(recording_id)
+
+@server.tool()
+def s115_observatory_protocols() -> list[dict]:
+    """Read this account's preregistered protocols and descriptive contrasts; no external writer or collection."""
+    from observatory import Observatory
+    h,p=agent_principal()
+    return Observatory(h,p).list()

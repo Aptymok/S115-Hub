@@ -13,6 +13,8 @@ from studio_http import Client
 from test_identity_vault import wav,pdf
 from unittest.mock import patch
 
+BUDGET={"max_minor":0,"estimated_minor":0,"currency":"MXN","approval_ref":"synthetic QA, no spend"}
+
 def uid():return str(uuid.uuid4())
 def object_payload(oid,owner,sha,mode=None,source=None):
     meta={"hygiene":{"contentIdentity":{"state":"VERIFIED_HASH","algorithm":"sha256","hash":sha},"binaryRetrievable":True},
@@ -77,19 +79,19 @@ class StudioTest(unittest.TestCase):
         with self.assertRaises(ValueError):Studio(Hub(self.db,"other"),other).get(req)
     def test_wrong_hash_and_revocation(self):
         self.grant();req=self.request("ANALYZE");self.fake.wrong_hash=True
-        with self.assertRaises(ValueError):self.st.run(req,self.fake,True)
+        with self.assertRaises(ValueError):self.st.run(req,self.fake,True,budget=BUDGET)
         self.assertEqual([c[0] for c in self.fake.calls],["studio_inspect"])
         self.assertEqual(self.st.get(req)["state"],"BLOCKED")
         self.v.decide(self.rid,"studio_analysis","withdraw","withdrawn")
-        with self.assertRaises(PermissionError):self.st.run(req,self.fake,True)
+        with self.assertRaises(PermissionError):self.st.run(req,self.fake,True,budget=BUDGET)
     def test_analyze_no_retry_and_production_receipt(self):
         self.grant(True);req=self.request("ANALYZE")
         with self.assertRaises(PermissionError):self.st.run(req,self.fake)
-        self.assertEqual(self.st.run(req,self.fake,True)["state"],"OBSERVATION_READBACK")
-        with self.assertRaises(ValueError):self.st.run(req,self.fake,True)
+        self.assertEqual(self.st.run(req,self.fake,True,budget=BUDGET)["state"],"OBSERVATION_READBACK")
+        with self.assertRaises(ValueError):self.st.run(req,self.fake,True,budget=BUDGET)
         prod=self.request("VOICE_MUSICALIZE")
-        with self.assertRaises(PermissionError):self.st.run(prod,self.fake,True)
-        res=self.st.run(prod,self.fake,True,True)
+        with self.assertRaises(PermissionError):self.st.run(prod,self.fake,True,budget=BUDGET)
+        res=self.st.run(prod,self.fake,True,True,budget=BUDGET)
         self.assertEqual(res["state"],"TECHNICAL_READBACK")
         self.assertEqual(res["events"][-1]["data"]["comparison"][0]["delta"],-3)
         self.assertFalse(res["events"][-1]["data"]["rights_transfer"])
@@ -98,11 +100,11 @@ class StudioTest(unittest.TestCase):
         self.assertTrue(self.v.status(self.rid)["original_integrity_verified"])
     def test_failure_reconciliation_and_no_secret_leak(self):
         self.grant(True);req=self.request("VOICE_MUSICALIZE");self.fake.fail=True
-        with self.assertRaises(RuntimeError):self.st.run(req,self.fake,True,True)
+        with self.assertRaises(RuntimeError):self.st.run(req,self.fake,True,True,budget=BUDGET)
         self.assertEqual(self.st.get(req)["state"],"RECONCILIATION_REQUIRED")
         self.assertNotIn("SYNTHETIC_TOKEN_MUST_NOT_PERSIST",str(self.st.get(req)))
         calls=len(self.fake.calls)
-        with self.assertRaises(ValueError):self.st.run(req,self.fake,True,True)
+        with self.assertRaises(ValueError):self.st.run(req,self.fake,True,True,budget=BUDGET)
         self.assertEqual(len(self.fake.calls),calls)
     def test_contract_transport_allowlist(self):
         with patch("studio_http.post") as send:

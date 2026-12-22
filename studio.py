@@ -5,7 +5,7 @@ import math
 import uuid
 import re
 from hub import now, require_text
-from identity import Identity
+from identity import require_active
 from vault import Vault
 
 MODES = ("OBSERVE", "ANALYZE", "VOICE_MUSICALIZE", "MASTER_ADJUST")
@@ -36,7 +36,23 @@ def ident(x):
 def sha(x): return isinstance(x,str) and bool(re.fullmatch("[0-9a-f]{64}",x))
 def canonical(x): return json.dumps(x,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(",",":"))
 def digest(x): return hashlib.sha256(canonical(x).encode()).hexdigest()
-def finite(x): return type(x) in (int,float) and math.isfinite(x)
+def finite(x):
+    try:return type(x) in (int,float) and math.isfinite(x)
+    except OverflowError:return False
+
+class MutationAlreadyRequested(ValueError):
+    """A competing operator already reserved this mutation."""
+
+def budget_approval(value):
+    if not isinstance(value,dict) or set(value)!={"max_minor","estimated_minor","currency","approval_ref"}:
+        raise PermissionError("Presupuesto y referencia explícitos requeridos.")
+    if any(type(value[k]) is not int or not 0<=value[k]<=10**10 for k in ("max_minor","estimated_minor")):
+        raise ValueError("Presupuesto en unidades menores enteras.")
+    if value["estimated_minor"]>value["max_minor"] or value["currency"] not in ("MXN","USD","EUR"):
+        raise PermissionError("Estimación superior al presupuesto o divisa inválida.")
+    return {**value,"approval_ref":require_text(value["approval_ref"],"referencia de autorización",250),
+            "cost_status":"HUMAN_ESTIMATE_NOT_VERIFIED","remote_cap_enforced":False}
+
 def verify_object(payload, object_id, expected_hash=None, owner=None):
     obj=row(payload.get("object")); meta=row(obj.get("metadata")); hyg=row(meta.get("hygiene"))
     identity=row(hyg.get("contentIdentity"))
@@ -109,13 +125,7 @@ class Studio:
               CREATE INDEX IF NOT EXISTS studio_request_events_request ON studio_request_events(request_id,created_at);
             """)
     def _active(self):
-        # Recheck the authenticated local session after OAuth and immediately before external mutations.
-        import time
-        with self.h.connect() as c:
-            r=c.execute("""SELECT 1 FROM local_sessions s JOIN local_identities i ON i.account=s.account
-             WHERE s.session_hash=? AND s.account=? AND s.expires_at>? AND i.enabled=1 AND i.role=?""",
-             (self.p.session_hash,self.p.account,int(time.time()),self.p.role)).fetchone()
-        if not r:raise PermissionError("La sesión local terminó.")
+        require_active(self.h,self.p,("producer","artist"))
     def create(self,recording_id,object_id,mode,intent,constraints,bpm=None,key=""):
         self._active()
         rec=self.v.recording(recording_id)
@@ -132,13 +142,18 @@ class Studio:
         with self.h.connect() as c:c.execute("INSERT INTO studio_requests VALUES (?,?,?,?,?)",(req,self.h.account,recording_id,now(),canonical(data)))
         return self.get(req)
     def get(self,req):
+        self._active()
         with self.h.connect() as c:
             r=c.execute("SELECT id,recording_id,created_at,spec FROM studio_requests WHERE id=? AND account=?",(req,self.h.account)).fetchone()
             if not r:raise ValueError("Solicitud no encontrada en esta cuenta.")
             events=[{"id":e["id"],"at":e["created_at"],"kind":e["kind"],"data":json.loads(e["payload"])} for e in c.execute("SELECT * FROM studio_request_events WHERE request_id=? ORDER BY rowid",(req,))]
-        return {"id":r["id"],"recording_id":r["recording_id"],"created_at":r["created_at"],"spec":json.loads(r["spec"]),"events":events,
-                "state":events[-1]["kind"] if events else "DRAFT"}
+        state=events[-1]["kind"] if events else "DRAFT"
+        if any(e["kind"]=="MUTATION_REQUESTED" for e in events):
+            decisive=[e["kind"] for e in events if e["kind"] in ("MUTATION_REQUESTED","OUTPUT_REFERENCE_REPORTED","RECONCILIATION_REQUIRED","OBSERVATION_READBACK","TECHNICAL_READBACK","HUMAN_LISTENING_DECLARED")]
+            state=decisive[-1]
+        return {"id":r["id"],"recording_id":r["recording_id"],"created_at":r["created_at"],"spec":json.loads(r["spec"]),"events":events,"state":state}
     def list(self,recording_id):
+        self._active()
         self.v.recording(recording_id)
         with self.h.connect() as c: ids=[r["id"] for r in c.execute("SELECT id FROM studio_requests WHERE account=? AND recording_id=? ORDER BY created_at DESC LIMIT 50",(self.h.account,recording_id))]
         return [self.get(i) for i in ids]
@@ -146,11 +161,11 @@ class Studio:
         with self.h.connect() as c:
             c.execute("BEGIN IMMEDIATE")
             if not c.execute("SELECT 1 FROM studio_requests WHERE id=? AND account=?",(req,self.h.account)).fetchone():raise ValueError("Solicitud no encontrada.")
-            if once and c.execute("SELECT 1 FROM studio_request_events WHERE request_id=? AND kind=?",(req,kind)).fetchone():raise ValueError("Ya se intentó esta operación. No se repite automáticamente.")
+            if once and c.execute("SELECT 1 FROM studio_request_events WHERE request_id=? AND kind=?",(req,kind)).fetchone():raise MutationAlreadyRequested("Ya se intentó esta operación. No se repite automáticamente.")
             c.execute("INSERT INTO studio_request_events VALUES (?,?,?,?,?)",(str(uuid.uuid4()),req,now(),kind,canonical(payload)))
     def _gate(self,r,production=False):
         self._active()
-        if self.p.role!="producer":raise PermissionError("Solo productor con sesión local vigente realiza la operación humana.")
+        if self.p.role!="producer" or self.p.scope!="browser":raise PermissionError("Solo productor con sesión humana vigente realiza la operación.")
         s=self.v.status(r["recording_id"])
         if not s["original_integrity_verified"] or s["purpose_status"].get("studio_analysis")!="LOCAL_ANALYSIS_REVIEWED":
             raise PermissionError("Se necesita permiso de análisis Studio revisado y original íntegro.")
@@ -162,26 +177,31 @@ class Studio:
         for e in events:
             if e["purpose"] in purposes and e["purpose"] not in refs:refs[e["purpose"]]=e["id"]
         return refs
-    def run(self,req,client,allow_run=False,allow_production=False):
+    def run(self,req,client,allow_run=False,allow_production=False,budget=None):
         """Human CLI only. Never export local bytes; only select already-owned Studio objects."""
         r=self.get(req); s=r["spec"]; mode=s["mode"]; producing=mode in ("VOICE_MUSICALIZE","MASTER_ADJUST")
         self._gate(r,producing)
-        if mode!="OBSERVE" and not allow_run:raise PermissionError("La ejecución no ha sido aprobada por el operador.")
-        if producing and not allow_production:raise PermissionError("Producción no aprobada; requiere revisión de presupuesto y condiciones.")
+        if mode!="OBSERVE" and allow_run is not True:raise PermissionError("La ejecución no ha sido aprobada por el operador.")
+        if producing and allow_production is not True:raise PermissionError("Producción no aprobada; requiere revisión de presupuesto y condiciones.")
         if any(e["kind"]=="MUTATION_REQUESTED" for e in r["events"]):raise ValueError("Solicitud enviada previamente; reconciliar en Studio antes de nueva producción o análisis.")
-        started=False
+        approved=budget_approval(budget) if mode!="OBSERVE" else None
+        started=False; acknowledged_attempt=None
         try:
             source,_=verify_object(client.call("studio_inspect",{"objectId":s["object_id"]}),s["object_id"],s["original_sha256"])
             owner=source["owner_id"]
             if mode=="ANALYZE":
                 self._gate(r)
-                self._event(req,"MUTATION_REQUESTED",{"operation":"studio_analyze","object_id":s["object_id"],"force":False,"local_authority_refs":self._authority_refs(r,False)},once=True);started=True
+                self._event(req,"MUTATION_REQUESTED",{"operation":"studio_analyze","object_id":s["object_id"],"force":False,"budget":approved,"local_authority_refs":self._authority_refs(r,False)},once=True);started=True
                 response=client.call("studio_analyze",{"objectId":s["object_id"],"force":False})
                 rr=row(response.get("result"))
                 if rr.get("objectId")!=s["object_id"] or rr.get("checksumSha256")!=s["original_sha256"] or rr.get("ok") is not True:raise ValueError("Respuesta de análisis no coincide.")
+                acknowledged_attempt=rr.get("idempotencyKey")
             before=project_features(client.call("studio_features",{"objectId":s["object_id"]}),s["object_id"],s["original_sha256"],owner)
+            if acknowledged_attempt is not None and acknowledged_attempt!=before["attempt"]:
+                raise ValueError("El análisis leído no corresponde al intento reconocido.")
             self._gate(r,producing)
-            self._event(req,"SOURCE_READBACK",{"snapshot":before,"digest":digest(before),"suggestions":suggestions(before)})
+            self._event(req,"SOURCE_READBACK",{"snapshot":before,"digest":digest(before),"suggestions":suggestions(before),
+                "analysis_ack_correlated": (acknowledged_attempt is not None) if mode=="ANALYZE" else None})
             if producing:
                 if before["analysis_status"]!="COMPLETE":raise ValueError("No se produce desde un análisis de referencia degradado.")
                 # The CLI obtains explicit per-job attestation. Reviewed documents alone never imply execution authority.
@@ -191,7 +211,7 @@ class Studio:
                 if s["bpm"] is not None:params["bpm"]=s["bpm"]
                 if s["key"]:params["key"]=s["key"]
                 self._gate(r,True)
-                self._event(req,"MUTATION_REQUESTED",{"operation":"studio_produce","object_id":s["object_id"],"mode":mode,"bpm":s["bpm"],"key":s["key"],"local_authority_refs":self._authority_refs(r,True)},once=True);started=True
+                self._event(req,"MUTATION_REQUESTED",{"operation":"studio_produce","object_id":s["object_id"],"mode":mode,"bpm":s["bpm"],"key":s["key"],"budget":approved,"local_authority_refs":self._authority_refs(r,True)},once=True);started=True
                 result=row(client.call("studio_produce",params).get("result")); output=result.get("resultObjectId")
                 if (not ident(output) or output==s["object_id"] or result.get("sourceObjectId")!=s["object_id"]
                      or result.get("mode")!=mode or result.get("canonicalPromotion") is not False
@@ -203,11 +223,15 @@ class Studio:
                 if lineage.get("sourceObjectId")!=s["object_id"] or lineage.get("mode")!=mode or lineage.get("rightsTransfer") is not False or lineage.get("canonicalPromotion") is not False:
                     raise ValueError("La versión persistida no confirma linaje y límites.")
                 after=project_features(client.call("studio_features",{"objectId":output}),output,outsha,owner)
+                # Confirm the remote source still has the same identity after the operation.
+                verify_object(client.call("studio_inspect",{"objectId":s["object_id"]}),s["object_id"],s["original_sha256"],owner)
                 self._gate(r,True)
                 self._event(req,"TECHNICAL_READBACK",{"snapshot":after,"digest":digest(after),"comparison":compare(before,after),
                     "source_sha256":s["original_sha256"],"output_sha256":outsha,"same_content":outsha==s["original_sha256"],
                     "artist_review":"PENDING","cultural_result":"NOT_OBSERVED","training":False,"rights_transfer":False})
             else:self._event(req,"OBSERVATION_READBACK",{"source_ref":s["object_id"],"artist_review":"PENDING","cultural_result":"NOT_OBSERVED"})
+        except MutationAlreadyRequested:
+            raise
         except Exception as e:
             # Never persist exceptions, tokens, raw content, upstream private fields or signed URLs.
             self._event(req,"RECONCILIATION_REQUIRED" if started else "BLOCKED",{"reason":type(e).__name__,"retry_external_mutation":False,
@@ -215,7 +239,7 @@ class Studio:
             raise
         return self.get(req)
     def listen(self,req,assessment,choice,blind):
-        self._active();r=self.get(req)
+        require_active(self.h,self.p,("producer","artist"),"browser");r=self.get(req)
         if not any(e["kind"]=="TECHNICAL_READBACK" for e in r["events"]):raise ValueError("Primero se requiere readback de una versión producida.")
         if choice not in ("original","variant","no_preference"):raise ValueError("Elección no admitida.")
         if not isinstance(blind,bool):raise ValueError("Declarar si se ocultó la identidad de las versiones.")

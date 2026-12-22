@@ -7,7 +7,7 @@ Un solo registro de oportunidades, propuestas comerciales, grabaciones y derecho
 - Consola local con sesiones autenticadas, roles y búsqueda por cuenta; no hay contraseña predeterminada.
 - Custodia local de originales WAV PCM (hasta 150 MiB) y documentos PDF (hasta 10 MiB), con SHA-256 comprobado, descargas privadas e historial de permisos por finalidad.
 - SQLite persistente; deduplicación; referencias a prospectos y grabaciones validadas por cuenta.
-- MCP stdio con SDK oficial: 16 herramientas, sesión de agente local separada y revocable; no acepta identidad por variable de cuenta.
+- MCP stdio con SDK oficial: 20 herramientas, sesión de agente local separada y revocable; no acepta identidad por variable de cuenta.
 - Ingreso privado de datos agregados; revisión humana separada y proyección intercuentas con campos limitados. No se sincroniza con SFI automáticamente.
 - Revisión de derechos como declaraciones y referencias, no como evidencia de titularidad. Exportación para entrenamiento bloqueada.
 - Adaptador de lectura del MCP público existente de SFI; no envía datos privados. Efectividad remota pendiente de verificación.
@@ -70,3 +70,11 @@ MCP local agrega `s115_radar`, `s115_import_sourced_radar` y `s115_import_sfi_ra
 
 ### O03 · Laboratorio de audio
 Desde Originales y derechos, abrir Laboratorio de audio para preparar un análisis, musicalización o ajuste del máster en el Studio SFI existente. El audio debe existir en Studio y coincidir byte por byte (SHA-256) con el WAV original de S115. El nuevo permiso de análisis Studio es independiente de producción y de entrenamiento. MCP local incorpora `s115_prepare_audio_request` y `s115_audio_requests` (preparación/lectura, sin ejecución remota). Productor puede ejecutar una solicitud por CLI con conexión propia OAuth y confirmaciones de derechos y recursos; no se guarda el token. Ver [O03-AUDIO-LAB.md](O03-AUDIO-LAB.md). Implementación local, no conexión OAuth ni material real verificados.
+
+### O03–O04 · Pilotos y observatorio local
+
+En la consola autenticada, **Grabaciones y derechos → Laboratorio de audio → Versiones y QA O03** permite registrar WAV renderizados existentes, dos arreglos, mezcla y stems opcionales, con QA PCM, huellas, linaje, presupuesto/recibos declarados y escucha A/B. No genera audio ni habilita pagos/publicación. Ver [O03-AUDIO-LAB.md](O03-AUDIO-LAB.md).
+
+**Observatorio O04** (productor/investigador) añade protocolos prospectivos congelados, soporte agregado privado con SHA-256, ventanas comparables, baseline de persistencia, abstención y candidato local minimizado. Ver [O04-OBSERVATORY.md](O04-OBSERVATORY.md). El MCP stdio incorpora `s115_audio_pilots` y `s115_observatory_protocols`, únicamente lectura de datos de la cuenta. Los cierres operativos externos siguen pendientes: no se realizó acceso a otros hubs.
+
+QA reproducible: `python -m unittest discover -s tests -v` (Python 3.12, MCP 1.29.0). Incluye HTTP loopback real y sesión SDK MCP stdio; los WAV y muestras de investigación de prueba son sintéticos y temporales.
